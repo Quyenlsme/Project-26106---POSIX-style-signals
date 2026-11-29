@@ -1,6 +1,6 @@
 # Hướng dẫn AI làm việc với dự án POSIX-style signals trên xv6-riscv
 
-*Cập nhật: 26/11/2026, đầu tuần 6 (`main@4803454`). Bản đầu: 24/10/2026.*
+*Cập nhật: 29/11/2026, cuối tuần 6. Bản đầu: 24/10/2026.*
 
 ## 1. Context và mục tiêu
 
@@ -168,7 +168,7 @@ Thoát QEMU: `Ctrl+A` rồi `X`. Ctrl+C trong QEMU được gửi vào xv6 (demo
 
 ### 10.3. CI và minh chứng
 
-- CI hiện có (`.github/workflows/test.yml`, job linux): kiểm tra định dạng (`make fmt && git diff --exit-code`), build kernel và `fs.img`, `./test-xv6.py usertests`, `./test-xv6.py crash`, và `./test-xv6.py signals` (AU-01..03). Job macOS chỉ build.
+- CI hiện có (`.github/workflows/test.yml`, job linux): kiểm tra định dạng (`make fmt && git diff --exit-code`), build kernel và `fs.img`, `./test-xv6.py usertests`, `./test-xv6.py crash`, và `./test-xv6.py signals` (AU-01..04). Job macOS chỉ build.
 - CI lỗi do `apt-get` hoặc DNS (`Temporary failure resolving`) không phải lỗi code: cancel và re-run, không sửa code để "fix".
 - Giữ log khi test thất bại để chẩn đoán (không commit `test-xv6.out`), phân biệt QEMU timeout, test timeout và kernel panic. Không dùng `retry until pass` rồi giấu lần thất bại.
 - Không để GitHub Actions hoặc script tự dùng token/secret ngoài phạm vi được cấp.

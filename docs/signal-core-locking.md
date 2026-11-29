@@ -115,11 +115,13 @@ Vì `sig_send()` cũng cần `p->lock`, nó chỉ có thể chạy **trước** 
 | 15 | Tự gửi signal có handler: handler chạy xong ngay khi `kill()` trả về | DL-16 |
 | 16 | Từ chối signal ngoài `SUPPORTED_MASK` (`5`, `31`), không đánh thức nhầm tiến trình đang ngủ | DL-17 |
 | 17 | Hành vi mặc định (`SIG_DFL`) của cả 7 signal đều kết thúc tiến trình với status `-1` | DL-18 |
+| 18 | `SIGALRM` sinh từ ngắt timer đánh thức đúng `read()`/`wait()`/`pause()` (có handler), không ngắt khi `SIG_IGN`/chặn, kết thúc `-1` khi `SIG_DFL` | DL-19 |
+| 19 | Stress 4 worker re-arm `alarm(1)` × 50 vòng + 2 killer gửi `SIGUSR1` liên tục trên đa CPU: đủ 50 `SIGALRM`, không mất wakeup, không treo | DL-20 |
 
 | Cấu hình | `killtest` | `sigtest` | `pausetest` | `regtest` | `usertests -q` |
 |---|---|---|---|---|---|
-| `CPUS=1` | 60/60 PASS | ALL PASSED | 12/12 PASS | REG-01..39 PASS | ALL TESTS PASSED |
-| `CPUS=4` | 60/60 PASS | ALL PASSED | 12/12 PASS | REG-01..39 PASS | ALL TESTS PASSED |
+| `CPUS=1` | 69/69 PASS | ALL PASSED | 12/12 PASS | REG-01..41 PASS | ALL TESTS PASSED |
+| `CPUS=4` | 69/69 PASS | ALL PASSED | 12/12 PASS | REG-01..41 PASS | ALL TESTS PASSED |
 
 ---
 
@@ -172,4 +174,48 @@ Không có đường code nào **đang giữ `p->lock` rồi mới lấy `cons.l
 | `ctrlc_demo dfl` (`SIG_DFL`) → tiến trình kết thúc, về dấu nhắc | PASS | PASS |
 | Tiến trình chạy nền (`ctrlc_demo dfl > bg.out &`) → không bị Ctrl-C kết thúc nhầm | PASS | PASS |
 
-Cùng bản kiểm chứng: `killtest` 60/60 PASS (`CPUS=1` và `CPUS=4`), `usertests -q` ALL TESTS PASSED (`CPUS=4`).
+Cùng bản kiểm chứng: `killtest` 69/69 PASS (`CPUS=1` và `CPUS=4`), `usertests -q` ALL TESTS PASSED (`CPUS=4`).
+
+---
+
+## 7. Lock order và chi phí đường Timer Alarm (Tuần 6 — DOC-02)
+
+Đường đi khi ngắt bộ định thời phần cứng xảy ra trên CPU 0 (`kernel/trap.c`):
+
+```
+Timer interrupt → devintr() → clockintr() [chỉ khi cpuid() == 0]
+    acquire(&tickslock)
+    ticks++
+    wakeup(&ticks)            // lấy từng p->lock khi đang giữ tickslock
+    release(&tickslock)
+    sig_alarm_check(ticks)
+        └─ với từng proc[0..NPROC-1]:
+            acquire(&p->lock)
+            nếu state != UNUSED/ZOMBIE và alarm_deadline != 0 và (long)(now - alarm_deadline) >= 0:
+                p->alarm_deadline = 0
+                sig_send(p, SIGALRM)
+            release(&p->lock)
+```
+
+### 7.1. Mọi chỗ đụng tới `tickslock` và `alarm_deadline` (`p->lock`)
+
+| Hàm / Ngữ cảnh | Thứ tự khóa thực tế | Ghi chú |
+|---|---|---|
+| `clockintr()` → `wakeup(&ticks)` | `tickslock → p->lock` | Đánh thức các tiến trình ngủ trên kênh `&ticks` |
+| `clockintr()` → `sig_alarm_check()` | chỉ `p->lock` | Gọi **sau khi đã `release(&tickslock)`**; CPU 0 là nguồn duy nhất tăng `ticks` và đang tắt ngắt nên đọc `ticks` không có race ghi |
+| `sys_pause()` (`kernel/sysproc.c`) | `tickslock → p->lock` | Giữ `tickslock` khi gọi `sig_interrupted()` và `sleep_prepare_intr(&ticks)` |
+| `sys_alarm()` (`kernel/sysproc.c`) | `tickslock` rồi nhả; sau đó `p->lock` | Tách rời hai miền khóa, không bao giờ giữ đồng thời cả hai |
+| `kexec()`, `kfork()`, `allocproc()`, `freeproc()` | chỉ `p->lock` | Đặt `p->alarm_deadline = 0` dưới `p->lock` (đúng quy tắc D6) |
+
+Không tồn tại bất kỳ đường code nào **đang giữ `p->lock` mà quay lại lấy `tickslock`**. Do đó thứ tự khóa toàn cục **`tickslock → p->lock`** được bảo toàn nghiêm ngặt trên mọi CPU, không thể sinh chu trình deadlock giữa tiến trình gọi `pause()`/`alarm()`/`exec()` và ngắt timer trên CPU 0.
+
+### 7.2. An toàn trong ngữ cảnh ngắt timer và đánh thức liên CPU
+
+* `sig_alarm_check()` và `sig_send()` chỉ thao tác trên spinlock `p->lock` (không gọi `sleep()`, `yield()` hay cấp phát bộ nhớ), hoàn toàn hợp lệ trong ngữ cảnh ngắt timer.
+* **Cùng CPU 0:** Khi một syscall trên CPU 0 đang giữ `p->lock`, `acquire()` đã gọi `push_off()` tắt ngắt cục bộ nên `clockintr()` không thể chen vào trên chính CPU 0 để tự khóa mình.
+* **Khác CPU (`CPUS=4`):** Tiến trình ngủ trong `read()`, `wait()` hoặc `pause()` trên CPU 1..3 được `sig_alarm_check()` trên CPU 0 đặt bit `SIGALRM`, xóa `p->chan = 0` và chuyển `SLEEPING → RUNNABLE` dưới `p->lock`. Kết hợp với `sleep_prepare_intr()`, không có khe mất đánh thức (đã kiểm chứng bằng `killtest` Test 18 — `DL-19` và stress đa CPU Test 19 — `DL-20`).
+
+### 7.3. Chi phí thực thi
+
+* Chỉ **CPU 0** thực hiện `sig_alarm_check()` mỗi nhịp đồng hồ (~10 ms/tick trên QEMU xv6); các CPU còn lại chỉ lập lịch lại `stimecmp`.
+* Mỗi tick, vòng quét duyệt cố định `NPROC = 64` phần tử (`O(NPROC)`), mỗi phần tử chỉ giữ `p->lock` trong vài lệnh kiểm tra số nguyên và gán bitmask rồi nhả ngay, không lồng khóa khác nên độ trễ giữ khóa không đáng kể.
