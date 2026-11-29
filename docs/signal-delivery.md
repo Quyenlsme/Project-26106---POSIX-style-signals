@@ -75,6 +75,7 @@ kkill(pid, sig):
        - Nếu tìm thấy:
            a. Nếu sig == SIGKILL:
               - Đặt p->killed = 1 (giữ nguyên đường xử lý gốc của xv6 để diệt tiến trình dứt điểm).
+              - Xóa p->chan = 0.
               - Nếu p->state == SLEEPING: chuyển sang RUNNABLE.
               - Nhả p->lock và trả về 0.
            b. Nếu là tín hiệu khác:
@@ -251,7 +252,7 @@ Mọi điểm gọi đều theo chiều **khóa điều kiện → `p->lock`**, 
 
 ## 6. Tương tác với Phím Ctrl+C từ Bàn phím Console
 
-> Phần hiện thực luồng `Ctrl-C → SIGINT` và quản lý `fgpid` do Nguyễn Trung Kiên phụ trách từ tuần 3. Module Delivery chỉ cung cấp `kkill(pid, SIGINT)` và cơ chế ngắt `consoleread` qua `sig_interrupted()`.
+> Phần hiện thực luồng `Ctrl-C → SIGINT` và quản lý `fg_pid` do Nguyễn Trung Kiên phụ trách từ tuần 4. Module Delivery chỉ cung cấp `kkill(pid, SIGINT)` và cơ chế ngắt `consoleread` qua `sig_interrupted()`.
 
 
 Nhằm hiện thực hóa kịch bản người dùng nhấn `Ctrl+C` để ngắt chương trình đang chạy trong console:
@@ -300,7 +301,7 @@ sequenceDiagram
 
 ---
 
-## 8. Ma trận Kiểm thử Module Delivery (DL-01 đến DL-18)
+## 8. Ma trận Kiểm thử Module Delivery (DL-01 đến DL-20)
 
 Toàn bộ ca kiểm thử nằm trong `user/killtest.c` (chạy: `$ killtest` trong shell xv6).
 
@@ -324,10 +325,12 @@ Toàn bộ ca kiểm thử nằm trong `user/killtest.c` (chạy: `$ killtest` t
 | **DL-16** | Tự gửi signal có handler | `kill(getpid(), SIGUSR1)` khi có handler | Handler chạy xong trước khi `kill()` trả về | T15 |
 | **DL-17** | Từ chối signal không được hỗ trợ | `kill(self, 5)`, `kill(self, 31)`; `kill(self, SIGUSR2)` khi `SIG_IGN`; gửi signal 5 tới con đang chờ `read()` | Signal ngoài `SUPPORTED_MASK` trả `-1` và không đánh thức con; signal hỗ trợ vẫn trả `0` | T16 |
 | **DL-18** | Hành vi mặc định của 7 signal | Con `SIG_DFL`, không chặn, chờ `read()`; cha gửi lần lượt `SIGHUP`, `SIGINT`, `SIGQUIT`, `SIGUSR1`, `SIGUSR2`, `SIGALRM`, `SIGTERM` | Con kết thúc với status `-1` ở cả 7 signal | T17 |
+| **DL-19** | `SIGALRM` từ timer đánh thức tiến trình đang ngủ | Con đặt `alarm(5)` rồi ngủ trong `read()`, `wait()`, `pause(100)` với handler / `SIG_IGN` / đang chặn / `SIG_DFL` | Có handler → syscall trả `-1`, handler chạy 1 lần; `SIG_IGN`/chặn → không ngắt `read()`; `SIG_DFL` → kết thúc `-1` | T18 |
+| **DL-20** | Stress `alarm` + `kill` đồng thời đa CPU | 4 worker tự re-arm `alarm(1)` đủ 50 lần + 2 killer gửi `SIGUSR1` liên tục vào cả 4 worker | Mỗi worker đếm đủ 50 `SIGALRM`, nhận `SIGUSR1` ≥ 1 lần, kết thúc trước giới hạn thời gian, không panic/treo | T19 |
 
 ### 8.1. Kết quả chạy thực tế
 
-Chạy trên `main@9880d92` + thay đổi Tuần 3 của module Delivery (`sleep_prepare_intr`, `killtest` 38 checks):
+Chạy trên bản tích hợp cuối Tuần 4 (`killtest` 47 checks):
 
 | Cấu hình | `killtest` | `sigtest` | `pausetest` | `alarm_demo` / `mask_demo` | `forktest` | `usertests -q` |
 |---|---|---|---|---|---|---|
@@ -342,3 +345,10 @@ Kết quả Tuần 5 (nhánh `feature/signal-core-w5`: thêm kiểm tra `SUPPORT
 |---|---|---|
 | `make qemu CPUS=1` | 60/60 PASS | ALL TESTS PASSED |
 | `make qemu CPUS=4` | 60/60 PASS | ALL TESTS PASSED |
+
+Kết quả Tuần 6 (bổ sung `killtest` Test 18–19 kiểm chứng đánh thức từ timer `sig_alarm_check` và tương tranh `alarm` + `kill` đa CPU):
+
+| Cấu hình | `killtest` | `usertests -q` |
+|---|---|---|
+| `make qemu CPUS=1` | 69/69 PASS | ALL TESTS PASSED |
+| `make qemu CPUS=4` | 69/69 PASS | ALL TESTS PASSED |

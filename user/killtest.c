@@ -1,21 +1,9 @@
-// user/killtest.c — Unit test cho module signal core (kill / sig_send)
-// Dự án 26106 — POSIX-style signals trên xv6-riscv
-// Người viết: Phạm Lê Quyền — Tuần 2
-//
-// Tuần 3 bổ sung (Test 7 - 12, đánh số theo week-03-plan):
-//   - T7  DL-04: gộp signal - gửi 5 lần khi bị chặn, mở chặn handler chạy 1 lần
-//   - T8  DL-05: signal số hiệu nhỏ hơn được giao trước
-//   - T9  DL-09: SIG_IGN không kết thúc tiến trình, không ngắt read() đang chờ
-//   - T10 DL-10: signal có handler ngắt read() đang chờ; 500 vòng không mất
-//                wakeup (kiểm chứng p->chan = 0 và sleep_prepare_intr)
-//   - T11: stress đa CPU - nhiều tiến trình đồng thời kill() một nạn nhân
-//   - T12 DL-12: signal đang bị chặn không ngắt read() đang chờ
-//
-// Phạm vi Tuần 2 (Test 1 - 6):
-//   - kill() kiểm tra tham số (sig, pid) -> -1 khi sai
-//   - SIGKILL kết thúc tiến trình con đang chạy / đang ngủ, exit status = -1
-//   - Signal thường với SIG_DFL -> hành động mặc định kết thúc tiến trình (-1)
-//   - sig_send đánh thức tiến trình đang ngủ khi nhận signal thường
+// user/killtest.c — Unit test module signal core (T1–T19, mã DL-01..DL-20)
+// Dự án 26106 — POSIX-style signals trên xv6-riscv (Phạm Lê Quyền)
+//   - T1–T6  : tham số kill(), SIGKILL, SIG_DFL, đánh thức cơ bản (DL-06..08, DL-10)
+//   - T7–T12 : gộp signal, ưu tiên, SIG_IGN, 500 vòng wakeup, stress SMP, mask (DL-01..05, DL-09..10, DL-12..13)
+//   - T13–T17: ZOMBIE, SIGKILL khi chặn hết, tự gửi, SUPPORTED_MASK, 7 SIG_DFL (DL-14..18)
+//   - T18–T19: SIGALRM từ timer đánh thức read/wait/pause; stress alarm + kill đa CPU (DL-19..20)
 
 #include "kernel/signal.h"
 #include "kernel/stat.h"
