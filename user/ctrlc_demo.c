@@ -16,7 +16,8 @@ static void
 on_sigint(int sig)
 {
   stop = 1;
-  printf("[DEMO 1] Caught Ctrl+C (SIGINT)! Cleaning up and exiting...\n");
+  // Ghi ra stderr để thông báo không bị mất khi stdout nối vào pipe đã đóng.
+  fprintf(2, "[DEMO 1] Caught Ctrl+C (SIGINT)! Cleaning up and exiting...\n");
 }
 
 int

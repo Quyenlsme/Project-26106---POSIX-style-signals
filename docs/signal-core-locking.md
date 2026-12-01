@@ -125,16 +125,16 @@ Vì `sig_send()` cũng cần `p->lock`, nó chỉ có thể chạy **trước** 
 
 ---
 
-## 6. Lock order cho Ctrl-C → SIGINT (Tuần 4)
+## 6. Lock order cho Ctrl-C → SIGINT và nhóm tiến trình `pgid` (Tuần 4–7)
 
-Rà soát nhánh `feature/ctrlc-sigint` (commit `6110b6d`, Kiên). Đường đi khi người dùng bấm Ctrl-C:
+Rà soát từ `feature/ctrlc-sigint` (Tuần 4) và bản nâng cấp `pgid` trên `feature/ctrlc-pgrp-w7` (Tuần 7, Kiên). Đường đi khi người dùng bấm Ctrl-C:
 
 ```
 UART interrupt → devintr() → uartintr() → consoleintr(0x03)
     acquire(&cons.lock)
     in "^C", bỏ dòng đang gõ dở (cons.e = cons.w)
-    if (fg_pid > 0) kkill(fg_pid, SIGINT)
-        └─ với từng proc: acquire(&p->lock) … sig_send() … release(&p->lock)
+    if (fg_pgid > 0) kkill_pgid(fg_pgid, SIGINT)
+        └─ với từng proc[0..NPROC-1]: acquire(&p->lock) … nếu p->pgid == fg_pgid gọi sig_send() … release(&p->lock)
     release(&cons.lock)
 ```
 
@@ -142,37 +142,39 @@ UART interrupt → devintr() → uartintr() → consoleintr(0x03)
 
 | Hàm | Đang giữ khóa nào trước khi lấy `cons.lock` | Lấy thêm khóa nào khi đang giữ `cons.lock` |
 |---|---|---|
-| `consoleintr()` (ngắt UART) | không | `p->lock` (qua `kkill` → `sig_send`) |
+| `consoleintr()` (ngắt UART) | không | `p->lock` (qua `kkill_pgid` → `sig_send`) |
 | `consoleread()` (syscall `read`) | không | `p->lock` (qua `sig_interrupted`, `sleep_prepare_intr`) |
-| `console_setfg()` (syscall `setfg`) | không | không |
+| `console_setfg()` (syscall `setfg`) | không | `p->lock` (qua `proc_setpgid` khi `pid > 0`) |
 
-Không có đường code nào **đang giữ `p->lock` rồi mới lấy `cons.lock`**: `sig_send()`, `sleep()`, `sched()`, `procdump()` đều không đụng tới `cons.lock`. Vì vậy thứ tự khóa trong toàn hệ thống luôn là **`cons.lock → p->lock`**, cùng chiều với các khóa điều kiện khác ở §3 ⇒ **không thể xảy ra deadlock** kiểu hai luồng giữ hai khóa theo thứ tự ngược nhau (ví dụ `wait(S); wait(Q)` / `wait(Q); wait(S)` trong slide Chương 2).
+Ngoài ra `sys_setfg(-1)` (`proc_detach_pgid`) và `kfork()` chỉ lấy riêng `p->lock` (không lấy `cons.lock` và không bao giờ giữ đồng thời hai `proc->lock`). Không có đường code nào **đang giữ `p->lock` rồi mới lấy `cons.lock`**: `sig_send()`, `sleep()`, `sched()`, `procdump()` đều không đụng tới `cons.lock`. Vì vậy thứ tự khóa trong toàn hệ thống luôn là **`cons.lock → p->lock`**, cùng chiều với các khóa điều kiện khác ở §3 ⇒ **không thể xảy ra deadlock**.
 
-### 6.2. Gọi `kkill()` từ ngữ cảnh ngắt có an toàn không
+### 6.2. Gọi `kkill_pgid()` từ ngữ cảnh ngắt có an toàn không
 
-* `kkill()` và `sig_send()` **chỉ dùng spinlock** (`p->lock`) và **không gọi `sleep()`**: chỉ ghi bit pending, xóa `p->chan`, đổi `SLEEPING → RUNNABLE`. Đây đúng là các thao tác được phép làm trong trình xử lý ngắt.
-* **Cùng một CPU:** `acquire()` gọi `push_off()` tắt ngắt trên CPU đó. Khi một CPU đang giữ `p->lock` (trong syscall `kill`, trong `sleep()`…), ngắt UART không thể chen vào **trên chính CPU đó** để gọi `consoleintr()` → không có chuyện CPU tự chờ khóa của chính mình.
+* `kkill_pgid()` và `sig_send()` **chỉ dùng spinlock** (`p->lock`) và **không gọi `sleep()`**: chỉ ghi bit pending, xóa `p->chan`, đổi `SLEEPING → RUNNABLE`. Đây đúng là các thao tác được phép làm trong trình xử lý ngắt.
+* **Cùng một CPU:** `acquire()` gọi `push_off()` tắt ngắt trên CPU đó. Khi một CPU đang giữ `p->lock` (trong syscall `kill`, `setfg`, `sleep()`…), ngắt UART không thể chen vào **trên chính CPU đó** để gọi `consoleintr()` → không có chuyện CPU tự chờ khóa của chính mình.
 * **Khác CPU:** CPU A đang chạy `consoleintr()` giữ `cons.lock` và chờ `p->lock` mà CPU B đang giữ. CPU B chỉ giữ `p->lock` trong các đoạn ngắn không bao giờ chờ `cons.lock` (§6.1) → B nhả khóa, A chạy tiếp.
-* `consoleintr()` giữ `cons.lock` trong lúc `kkill()` duyệt bảng tiến trình (tối đa `NPROC` = 64 lần `acquire/release`). Thời gian giữ khóa ngắn, chấp nhận được — giống `procdump()` (Ctrl-P) vốn cũng duyệt bảng tiến trình khi giữ `cons.lock`.
+* `consoleintr()` giữ `cons.lock` trong lúc `kkill_pgid()` duyệt bảng tiến trình (`NPROC` = 64 lần `acquire/release`). Thời gian giữ khóa ngắn, chấp nhận được — giống `procdump()` (Ctrl-P).
 
 ### 6.3. Tương tác với tiến trình foreground đang ngủ
 
-* Tiến trình foreground đang chờ trong `consoleread()`, `pause()`, `wait()`, pipe: `sig_send()` xóa `p->chan` và đánh thức; vòng chờ dùng `sleep_prepare_intr()` nên **không mất wakeup** (§4.1) → syscall trả `-1`, `sig_deliver()` giao `SIGINT` (chạy handler hoặc `SIG_DFL` kết thúc).
-* `fg_pid` trỏ tới tiến trình đã thoát (giữa lúc con `exit` và lúc shell gọi `setfg(0)`): `kkill()` bỏ qua `UNUSED`/`ZOMBIE` và trả `-1`, không ảnh hưởng gì.
+* Tiến trình foreground (kể cả hai đầu pipe) đang chờ trong `consoleread()`, `piperead()`, `pause()`, `wait()`: `sig_send()` xóa `p->chan` và đánh thức; vòng chờ dùng `sleep_prepare_intr()` nên **không mất wakeup** (§4.1) → syscall trả `-1`, `sig_deliver()` giao `SIGINT` (chạy handler hoặc `SIG_DFL` kết thúc).
+* `fg_pgid` trỏ tới nhóm tiến trình đã thoát (giữa lúc con `exit` và lúc shell gọi `setfg(0)`): `kkill_pgid()` bỏ qua `UNUSED`/`ZOMBIE` và trả `-1`, không ảnh hưởng gì.
 
-### 6.4. Giới hạn đã biết (không phải lỗi đồng bộ)
+### 6.4. Các cải tiến đã hoàn thành qua Tuần 5–7
 
-* **Pipeline / lệnh lồng:** `fg_pid` là tiến trình con trực tiếp của shell; các tiến trình cháu (ví dụ `a | b`) không nhận `SIGINT` (không làm process group – phương án PA-2 để dành cho stretch).
-* *(Đã khắc phục ở Tuần 5: khe trước `setfg(pid)` đóng bằng việc con gọi `setfg(getpid())` ngay sau `fork1()`; dấu nhắc `$ ` được in lại khi nhấn Ctrl-C lúc `fg_pid == 0`.)*
+* **Tuần 5:** đóng khe trước `setfg(pid)` bằng việc con gọi `setfg(getpid())` ngay sau `fork1()`; in lại dấu nhắc `$ ` khi nhấn Ctrl-C lúc `fg_pgid == 0`.
+* **Tuần 7 (`DL-11b`):** nâng cấp lên nhóm tiến trình tối giản `pgid` (`kfork` kế thừa `pgid`), `sh.c` tách `pgid = 0` cho nhánh `BACK` bằng `setfg(-1)` và đặt `SIG_IGN` ở tiến trình trung gian `PIPE` trước `wait(0); wait(0);` → giải quyết triệt để lỗi tiến trình mồ côi khi bấm `Ctrl-C` trên pipeline `a | b`.
 
 ### 6.5. Bằng chứng kiểm thử (`./test-xv6.py signals`)
 
-| Tình huống DL-11 | `CPUS=1` | `CPUS=4` |
+| Tình huống DL-11 / DL-11b | `CPUS=1` | `CPUS=4` |
 |---|---|---|
 | Ctrl-C tại dấu nhắc shell → in lại `$ `, shell vẫn sống, nhận lệnh tiếp | PASS | PASS |
 | `ctrlc_demo` (có handler) → handler chạy, in thông báo, thoát, về dấu nhắc | PASS | PASS |
 | `ctrlc_demo dfl` (`SIG_DFL`) → tiến trình kết thúc, về dấu nhắc | PASS | PASS |
-| Tiến trình chạy nền (`ctrlc_demo dfl > bg.out &`) → không bị Ctrl-C kết thúc nhầm | PASS | PASS |
+| Tiến trình chạy nền (`ctrlc_demo dfl > bg.out &` và `bg & ; fg`) → không bị Ctrl-C kết thúc nhầm | PASS | PASS |
+| Pipeline `ctrlc_demo dfl \| cat` + Ctrl-C → cả 2 đầu pipe kết thúc, không còn tiến trình mồ côi | PASS | PASS |
+| Pipeline `ctrlc_demo \| cat` + Ctrl-C → handler chạy (`stderr`), thoát sạch, không còn mồ côi | PASS | PASS |
 
 Cùng bản kiểm chứng: `killtest` 69/69 PASS (`CPUS=1` và `CPUS=4`), `usertests -q` ALL TESTS PASSED (`CPUS=4`).
 

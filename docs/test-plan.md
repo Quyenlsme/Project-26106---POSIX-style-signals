@@ -42,6 +42,7 @@ Theo quy định tại `AGENTS.md`, một ca kiểm thử chỉ được đánh 
 | **DL-09** | Bỏ qua tín hiệu `SIG_IGN` | Đặt `SIG_IGN` cho `SIGUSR1`, gửi cho chính mình và gửi khi đang chờ `read()` | Tín hiệu bị tiêu thụ, tiến trình không bị ngắt, `read()` vẫn nhận dữ liệu | PASS — `killtest` T9 |
 | **DL-10** | Đánh thức tiến trình SLEEPING | Con chờ trên `read()` pipe, cha gửi `SIGKILL` / `SIGTERM` / `SIGUSR1` (có handler); lặp 500 vòng gửi đúng lúc con vừa vào `read()` | Con được đánh thức; `SIG_DFL` → thoát `-1`; có handler → `read()` trả `-1`, handler chạy, con chạy tiếp; 0 lần mất wakeup | PASS — `killtest` T4, T6, T10 |
 | **DL-11** | Bắt ngắt Ctrl+C | Chương trình chạy lặp vô tận, nhấn Ctrl+C (tại prompt, có handler, `SIG_DFL`, tiến trình nền `&`) | `SIGINT` kích hoạt đúng tiến trình tiền cảnh; shell và tiến trình nền không bị kết thúc nhầm | PASS — `ctrlc_demo` & `./test-xv6.py signals` (`CPUS=1`, `CPUS=4`) |
+| **DL-11b** | Ctrl+C cho pipeline (`pgid`) | Chạy `ctrlc_demo dfl \| cat`, `ctrlc_demo \| cat`, và `ctrlc_demo dfl > bg2.out & ; ctrlc_demo`, rồi nhấn Ctrl+C | Cả hai đầu pipe nhận `SIGINT`, không còn tiến trình mồ côi in `Running...`; tiến trình nền `&` không bị ảnh hưởng | PASS — `./test-xv6.py signals` (`CPUS=1`, `CPUS=4`) |
 | **DL-12** | Signal bị chặn không ngắt syscall | Chặn `SIGUSR2`, tiến trình đang chờ `read()`, gửi `SIGUSR2` rồi ghi dữ liệu vào pipe | `read()` không bị ngắt, vẫn nhận đúng dữ liệu | PASS — `killtest` T12 |
 | **DL-13** | Stress gửi signal đồng thời đa CPU | `CPUS=4`: 4 tiến trình × 200 `kill()` đồng thời vào 1 nạn nhân đang chặn; 4 tiến trình cùng `SIGKILL` 4 nạn nhân | Không mất bit pending (mỗi loại chạy handler đúng 1 lần), không panic / deadlock | PASS — `killtest` T11 |
 | **DL-14** | Gửi signal tới tiến trình ZOMBIE | Con `exit(7)` ngay, cha chưa `wait`, gửi `kill(pid, SIGUSR1)` | `kill()` trả `-1`; `wait()` vẫn nhận đúng status `7` | PASS — `killtest` T13 |
@@ -90,6 +91,7 @@ Theo quy định tại `AGENTS.md`, một ca kiểm thử chỉ được đánh 
 | **MK-05** | Ngăn chặn việc chặn `SIGKILL` | Cố tình truyền bit `SIGKILL` vào `set` | Bit `SIGKILL` bị `sig_sanitize` loại bỏ, không thể chặn | PASS — `sigtest` T1.3; `regtest` REG-09, REG-20 |
 | **MK-06** | Tham số `how` không hợp lệ | Truyền `how = 99` | Syscall trả về `-1`, mask không bị biến đổi | PASS — `sigtest` T1.5; `regtest` REG-18 |
 | **MK-07** | Con trỏ `set`/`oldset` rác | Truyền địa chỉ ngoài không gian tiến trình (`0xdeadbeef`) vào `set` và `oldset` | Syscall trả về `-1`, mask không bị biến đổi | PASS — `sigtest` T1.6 (`CPUS=1`, `CPUS=4`) |
+| **MK-07b** | Biên con trỏ chưa map, vắt trang & aliasing `sigaction` | Truyền `0x7fff0000`, con trỏ vắt ngang biên `sbrk(0)` cho `sigprocmask`/`sigaction`; `alarm(-1)`; `sigaction(SIGUSR1, &a, &a)` | Mọi con trỏ lỗi và `alarm(-1)` trả `-1` không làm bẩn `oldact`/mask; `sigaction(&a, &a)` đổi action và trả `oldact` đúng | PASS — `sigtest` (`CPUS=1`, `CPUS=4`) |
 | **AL-01** | Hẹn giờ cơ bản `alarm(n)` | Đặt handler `SIGALRM`, gọi `alarm(5)` | Handler được gọi sau khoảng 5 ticks | PASS — `sigtest` T2.1; `pausetest` PA-02; `alarm_demo` |
 | **AL-02** | Hủy hẹn giờ qua `alarm(0)` | Gọi `alarm(50)`, sau đó gọi `alarm(0)` | Hủy thành công, không có `SIGALRM` nào kích hoạt | PASS — `sigtest` T2.3, T2.4; `alarm_demo` |
 | **AL-03** | Ghi đè hẹn giờ cũ | Gọi `alarm(50)`, sau đó gọi `alarm(10)` | Trả về số tick còn lại của lần trước (~50), deadline mới = 10 | PASS — `sigtest` T2.2 |
@@ -121,7 +123,7 @@ Theo quy định tại `AGENTS.md`, một ca kiểm thử chỉ được đánh 
 
 ---
 
-### 2.5. Nhóm Tự động hóa Kiểm thử & CI — Nguyễn Trung Kiên (`AU-01` đến `AU-04`)
+### 2.5. Nhóm Tự động hóa Kiểm thử & CI — Nguyễn Trung Kiên (`AU-01` đến `AU-05`)
 
 | Mã Test | Tình huống kiểm thử | Thiết lập & Hành động | Kết quả mong đợi | Trạng thái |
 |---|---|---|---|---|
@@ -129,6 +131,7 @@ Theo quy định tại `AGENTS.md`, một ca kiểm thử chỉ được đánh 
 | **AU-02** | Tự động hóa 2 Demo | Script chạy `alarm_demo` và `mask_demo` | Bắt đúng output `5 alarms` và `after unblock: count=1` | PASS — `./test-xv6.py signals` (`CPUS=1`, `CPUS=4`) |
 | **AU-03** | Tự động hóa DL-11 (Ctrl-C) | Script inject byte `0x03` qua stdin QEMU vào: shell prompt, `ctrlc_demo` (handler), `ctrlc_demo dfl`, và tiến trình chạy nền (`&`) | Shell sống, handler bắt đúng, DFL kết thúc tiến trình, tiến trình nền không bị kết thúc nhầm | PASS — `./test-xv6.py signals` (`CPUS=1`, `CPUS=4`) |
 | **AU-04** | Chặn PASS giả & phát hiện `FAIL`/`panic:` | `QEMU.monitor_since()` chỉ quét output mới và dừng ngay khi gặp `[FAIL]`, `REG-XX FAIL`, `N FAIL` (`N >= 1`) hoặc `panic:` | Một ca `FAIL` cố ý làm `./test-xv6.py signals` trả về mã lỗi khác 0 ngay lập tức | PASS — `./test-xv6.py signals` (`CPUS=1`, `CPUS=4`) |
+| **AU-05** | Tự động hóa Ctrl-C pipeline (`DL-11b`) & CI đa CPU | Inject `0x03` vào `ctrlc_demo dfl \| cat`, `ctrlc_demo \| cat`, và `bg & ; fg`; chạy trên CI ở cả `CPUS=1` và `CPUS=4` | Không còn tiến trình mồ côi sau pipeline; handler in `Caught Ctrl+C`; nền `&` trong danh sách vẫn sống | PASS — `./test-xv6.py signals` (`CPUS=1`, `CPUS=4`) |
 
 ---
 
@@ -141,8 +144,9 @@ Theo quy định tại `AGENTS.md`, một ca kiểm thử chỉ được đánh 
     - Bàn phím gửi ngắt $\to$ Kernel in `^C` và định tuyến `SIGINT` tới tiến trình tiền cảnh.
     - Handler in `[DEMO 1] Caught Ctrl+C (SIGINT)! Cleaning up and exiting...` và tiến trình thoát sạch (`exit(0)`), quay lại dấu nhắc `$ `.
   - Chế độ mặc định (`$ ctrlc_demo dfl`): giữ `SIG_DFL`; nhấn `Ctrl+C` làm tiến trình bị kết thúc ngay, quay lại dấu nhắc `$ `.
-  - Tại dấu nhắc shell (`fg_pid == 0`): nhấn `Ctrl+C` in `^C`, xóa ký tự gõ dở, in lại `$ ` và **không** làm thoát shell.
+  - Tại dấu nhắc shell (`fg_pgid == 0`): nhấn `Ctrl+C` in `^C`, xóa ký tự gõ dở, in lại `$ ` và **không** làm thoát shell.
   - Tiến trình chạy nền (`$ ctrlc_demo dfl > bg.out &`): nhấn `Ctrl+C` không gửi `SIGINT` nhầm vào tiến trình nền, tiến trình nền vẫn tiếp tục chạy.
+  - Pipeline (`$ ctrlc_demo dfl | cat` và `$ ctrlc_demo | cat`): nhấn `Ctrl+C` gửi `SIGINT` tới toàn bộ nhóm tiến trình tiền cảnh (`pgid`), không để lại tiến trình con mồ côi chạy ngầm.
 
 ### Demo 2: Timer `alarm()` chạy tuần hoàn (Periodic Timer)
 - **Chương trình user:** `user/alarm_demo.c`

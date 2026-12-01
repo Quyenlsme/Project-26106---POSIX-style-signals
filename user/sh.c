@@ -1,6 +1,7 @@
 // Shell.
 
 #include "kernel/types.h"
+#include "kernel/signal.h"
 #include "user/user.h"
 #include "kernel/fcntl.h"
 
@@ -118,17 +119,46 @@ runcmd(struct cmd *cmd)
     }
     close(p[0]);
     close(p[1]);
+    {
+      // Bỏ qua SIGINT ở tiến trình chờ pipe để đợi cả 2 đầu pipe thoát hẳn.
+      struct sigaction ign;
+      memset(&ign, 0, sizeof(ign));
+      ign.sa_handler = SIG_IGN;
+      sigaction(SIGINT, &ign, 0);
+    }
     wait(0);
     wait(0);
     break;
 
   case BACK:
     bcmd = (struct backcmd *)cmd;
+    // Tách pgid = 0 trước khi fork để con sinh ra đã độc lập với nhóm tiền cảnh.
+    setfg(-1);
     if (fork1() == 0)
       runcmd(bcmd->cmd);
     break;
   }
   exit(0);
+}
+
+// Kiểm tra AST gốc có phải lệnh nền đơn thuần (BACK, không có ';' ở mức ngoài).
+static int
+is_background(const char *s)
+{
+  int depth = 0;
+  int last_amp = 0;
+
+  for (; *s; s++) {
+    if (*s == '(')
+      depth++;
+    else if (*s == ')' && depth > 0)
+      depth--;
+    else if (*s == ';' && depth == 0)
+      return 0;
+    if (*s != ' ' && *s != '\t' && *s != '\n' && *s != '\r')
+      last_amp = (*s == '&' && depth == 0);
+  }
+  return last_amp;
 }
 
 int
@@ -169,14 +199,18 @@ main(void)
       if (chdir(cmd + 3) < 0)
         fprintf(2, "cannot cd %s\n", cmd + 3);
     } else {
+      int bg = is_background(cmd);
       int pid = fork1();
       if (pid == 0) {
-        setfg(getpid());
+        if (!bg)
+          setfg(getpid());
         runcmd(parsecmd(cmd));
       }
-      setfg(pid);
+      if (!bg)
+        setfg(pid);
       wait(0);
-      setfg(0);
+      if (!bg)
+        setfg(0);
     }
   }
   exit(0);

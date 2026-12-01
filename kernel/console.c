@@ -56,14 +56,17 @@ struct {
   uint e; // Edit index
 } cons;
 
-// Foreground process PID receiving Ctrl+C; protected by cons.lock (0 = none).
-static int fg_pid = 0;
+// Foreground process group ID receiving Ctrl+C; protected by cons.lock (0 = none).
+static int fg_pgid = 0;
 
 void
 console_setfg(int pid)
 {
   acquire(&cons.lock);
-  fg_pid = pid;
+  fg_pgid = pid;
+  // Đặt luôn pgid cho tiến trình tiền cảnh theo đúng chiều khóa cons.lock -> p->lock
+  if (pid > 0)
+    proc_setpgid(pid, pid);
   release(&cons.lock);
 }
 
@@ -162,13 +165,13 @@ consoleintr(int c)
   acquire(&cons.lock);
 
   switch (c) {
-  case C('C'): // Interrupt foreground process with SIGINT.
+  case C('C'): // Interrupt foreground process group with SIGINT.
     consputc('^');
     consputc('C');
     consputc('\n');
     cons.e = cons.w; // Discard uncommitted line input
-    if (fg_pid > 0) {
-      kkill(fg_pid, SIGINT);
+    if (fg_pgid > 0) {
+      kkill_pgid(fg_pgid, SIGINT);
     } else {
       consputc('$');
       consputc(' ');
