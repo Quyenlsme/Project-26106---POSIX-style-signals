@@ -27,7 +27,7 @@ Theo quy định tại `AGENTS.md`, một ca kiểm thử chỉ được đánh 
 
 ## 2. Ma trận Kiểm thử Chi tiết theo Module
 
-### 2.1. Module Delivery & Sending — Phạm Lê Quyền (`DL-01` đến `DL-20`)
+### 2.1. Module Delivery & Sending — Phạm Lê Quyền (`DL-01` đến `DL-22`)
 
 | Mã Test | Tình huống kiểm thử | Thiết lập & Hành động | Kết quả mong đợi | Trạng thái |
 |---|---|---|---|---|
@@ -51,6 +51,8 @@ Theo quy định tại `AGENTS.md`, một ca kiểm thử chỉ được đánh 
 | **DL-18** | Hành vi mặc định của 7 signal | Với từng `SIGHUP`, `SIGINT`, `SIGQUIT`, `SIGUSR1`, `SIGUSR2`, `SIGALRM`, `SIGTERM`: con đặt `SIG_DFL`, bỏ chặn mọi signal, chờ `read()`; cha gửi signal | Cả 7 signal đều kết thúc con với status `-1` (đúng D5) | PASS — `killtest` T17 |
 | **DL-19** | `SIGALRM` từ timer đánh thức tiến trình đang ngủ | Con đặt `alarm(5)` rồi ngủ trong `read()`, `wait()`, `pause(100)` với handler / `SIG_IGN` / đang chặn / `SIG_DFL` | Có handler → syscall trả `-1`, handler chạy 1 lần; `SIG_IGN`/chặn → `read()` không bị ngắt; `SIG_DFL` → con kết thúc `-1` | PASS — `killtest` T18 (`CPUS=1`, `CPUS=4`) |
 | **DL-20** | Stress `alarm` + `kill` đồng thời đa CPU | 4 worker tự re-arm `alarm(1)` đủ 50 lần + 2 killer gửi `SIGUSR1` liên tục vào cả 4 worker | Mỗi worker đếm đủ 50 `SIGALRM`, nhận `SIGUSR1` ≥ 1 lần, không mất wakeup, không treo/panic | PASS — `killtest` T19 (`CPUS=1`, `CPUS=4`) |
+| **DL-21** | `kill` dồn dập khi tiến trình đích `fork`/`exit` liên tục | Tiến trình đích bỏ qua `SIGUSR2`, lặp 300 lần `fork` → con `exit(i & 7)` → `wait` kiểm status; 3 killer liên tục `kill(pid, SIGUSR2)` vào dải 400 pid kể từ pid đích | Mọi `wait()` nhận đúng exit status; 300 vòng xong trong 1000 tick; tiến trình đích thoát bình thường; không panic | PASS — `killtest` T20 (`CPUS=1`, `CPUS=4`) |
+| **DL-22** | Signal qua `exec` (D6) | Ca 1: chặn `SIGUSR1`, đăng ký handler, tự gửi `SIGUSR1` (pending) rồi `exec("killtest exec-helper")`. Ca 2: `SIGUSR2 = SIG_IGN` rồi `exec`, chương trình mới tự gửi `SIGUSR2` | Ca 1: mask vẫn chặn `SIGUSR1` sau `exec`; mở chặn → handler đã về `SIG_DFL` → kết thúc `-1`. Ca 2: `SIG_IGN` được giữ → vẫn sống, thoát `0` | PASS — `killtest` T21 (`CPUS=1`, `CPUS=4`) |
 
 ---
 
