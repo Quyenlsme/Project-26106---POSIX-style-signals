@@ -347,7 +347,7 @@ Toàn bộ ca kiểm thử nằm trong `user/regtest.c` (chạy: `$ regtest`, đ
 | **HD-06** | Khôi phục Signal Mask | Trước handler mask = M1; trong handler mask = M2 | Sau `sigreturn()`, mask được khôi phục chính xác về M1 | REG-05 |
 | **HD-07** | Nested Handlers 2 tầng | Handler `SIGUSR1` nhận tiếp `SIGUSR2` | Handler 2 chạy và unwind trước, sau đó Handler 1 hoàn tất | REG-06 |
 | **HD-08** | Chống đệ quy lặp cùng signal | Trong handler `SIGUSR1`, gửi lại chính `SIGUSR1` | Signal mới bị pending, không bị lồng đệ quy tràn stack | REG-30 |
-| **HD-09** | Xử lý Bad Stack Frame | Cố tình gọi `sigreturn()` với con trỏ stack không căn lề hoặc trỏ ra ngoài bộ nhớ | Kernel gọi `kexit(-1)` diệt tiến trình an toàn, không panic | REG-31 |
+| **HD-09** | Xử lý Bad Stack Frame và kiểm tra biên Signal Frame | Gọi `sigreturn()` với con trỏ stack không căn lề, địa chỉ căn lề nằm ngoài `p->sz` hoặc frame vượt quá `p->sz` | Kernel gọi `kexit(-1)` diệt tiến trình an toàn, không panic | REG-31, REG-42 |
 | **HD-10** | Căn lề Stack 16-byte | Đọc giá trị thanh ghi `sp` ngay dòng đầu tiên của hàm handler | `sp % 16 == 0` tuyệt đối | REG-32 |
 | **HD-11** | Nested Handlers 3 tầng | Handler `SIGUSR1` gửi tiếp `SIGUSR2`; Handler `SIGUSR2` gửi tiếp `SIGALRM` | Ba handler được thực thi đúng thứ tự lồng nhau; unwind theo LIFO; signal mask được khôi phục chính xác | REG-34 |
 | **HD-12** | User Stack không đủ chỗ chứa Signal Frame | Cố tình đặt `sp` tại vị trí không đủ không gian để kernel ghi `sigframe` | Tiến trình con kết thúc với trạng thái `-1`; kernel không panic | REG-35 |

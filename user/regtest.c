@@ -1,5 +1,5 @@
 
-// user/regtest.c — Bộ kiểm thử Signal Handler & Khôi phục Context cho xv6-riscv (REG-01..REG-41)
+// user/regtest.c — Bộ kiểm thử Signal Handler & Khôi phục Context cho xv6-riscv (REG-01..REG-42)
 // Đề tài 26106 — POSIX-style signals trên xv6-riscv
 // Người viết: Trần Việt Hưng — Tuần 3 (Hoàn thiện HD-01..HD-10)
 
@@ -1744,6 +1744,113 @@ main(int argc, char *argv[])
     }
   }
 
+  // REG-42: HD-09 - Kiem tra bien dia chi sigframe
+  {
+    uint64 process_end;
+    uint64 invalid_sp;
+    int pid;
+    int status;
+
+    printf("REG-42: Testing sigreturn frame boundaries\n");
+
+    // ---------------------------------------------------------
+    // REG-42A: Dia chi sigframe can le 16 byte nhung >= p->sz.
+    // ---------------------------------------------------------
+
+    pid = fork();
+
+    if (pid < 0) {
+      printf("REG-42 FAIL: fork case A\n");
+      exit(1);
+    }
+
+    if (pid == 0) {
+      char *end_ptr = sbrk(0);
+
+      if (end_ptr == SBRK_ERROR)
+        exit(2);
+
+      process_end = (uint64)end_ptr;
+
+      // Lam tron len boi so tiep theo cua 16.
+      // Dia chi ket qua chac chan >= p->sz va can le 16 byte.
+      invalid_sp = (process_end + 15ULL) & ~0xFULL;
+
+      asm volatile("mv t0, sp\n"
+                   "mv sp, %0\n"
+                   "li a7, 24\n"
+                   "ecall\n"
+                   "mv sp, t0\n"
+                   :
+                   : "r"(invalid_sp)
+                   : "t0", "a7", "memory");
+
+      // Chi den day neu kernel khong tu choi frame.
+      exit(0);
+    }
+
+    status = 0;
+
+    if (wait(&status) != pid || status != -1) {
+      printf("REG-42 FAIL: aligned address outside process memory "
+             "(status=%d)\n",
+             status);
+      exit(1);
+    }
+
+    printf("REG-42 PASS: aligned address >= p->sz rejected\n");
+
+    // ---------------------------------------------------------
+    // REG-42B: Frame bat dau trong vung nho nhung vuot p->sz.
+    // ---------------------------------------------------------
+
+    pid = fork();
+
+    if (pid < 0) {
+      printf("REG-42 FAIL: fork case B\n");
+      exit(1);
+    }
+
+    if (pid == 0) {
+      char *end_ptr = sbrk(0);
+
+      if (end_ptr == SBRK_ERROR)
+        exit(2);
+
+      process_end = (uint64)end_ptr;
+
+      if (process_end < 32ULL)
+        exit(2);
+
+      // Lam tron xuong boi so 16 gan nhat nho hon p->sz.
+      // Dia chi nam trong vung nho, nhung frame 296 byte
+      // se vuot qua gioi han p->sz.
+      invalid_sp = (process_end - 1ULL) & ~0xFULL;
+
+      asm volatile("mv t0, sp\n"
+                   "mv sp, %0\n"
+                   "li a7, 24\n"
+                   "ecall\n"
+                   "mv sp, t0\n"
+                   :
+                   : "r"(invalid_sp)
+                   : "t0", "a7", "memory");
+
+      // Chi den day neu kernel chap nhan frame khong hop le.
+      exit(0);
+    }
+
+    status = 0;
+
+    if (wait(&status) != pid || status != -1) {
+      printf("REG-42 FAIL: frame extends beyond p->sz "
+             "(status=%d)\n",
+             status);
+      exit(1);
+    }
+
+    printf("REG-42 PASS: frame extending beyond p->sz rejected\n");
+  }
   // REG-32: HD-10 - Stack pointer 16-byte alignment in handler
   {
     struct sigaction act, oldact;
