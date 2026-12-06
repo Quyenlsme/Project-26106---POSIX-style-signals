@@ -869,9 +869,149 @@ test_alarm_kill_stress(void)
   check(ok == ST_WORKERS, "ca 4 worker ket thuc dung, khong treo");
 }
 
+// ---------------------------------------------------------------------------
+// Test 20 (DL-21): kill don dap khi tien trinh dich fork/exit lien tuc.
+// Tien trinh dich bo qua SIGUSR2 va lap 300 lan: fork -> con exit(i & 7) ->
+// wait va kiem tra status. 3 tien trinh "killer" lien tuc gui SIGUSR2 vao
+// dai 400 pid bat dau tu pid dich, nen kill() trung tien trinh o moi trang
+// thai: dang tao, dang chay, ZOMBIE, da giai phong. Ma thoat cua tien trinh
+// dich: 5 = dung; 9 = mot wait() nhan sai status; 8 = qua gioi han thoi gian.
+// ---------------------------------------------------------------------------
+#define KS_ROUNDS  300
+#define KS_KILLERS 3
+#define KS_RANGE   400
+#define KS_LIMIT   1000
+
+static int
+kill_storm_target(void)
+{
+  int t0 = uptime();
+  for (int i = 0; i < KS_ROUNDS; i++) {
+    if (uptime() - t0 > KS_LIMIT)
+      return 8;
+    int c = fork();
+    if (c < 0)
+      return 9;
+    if (c == 0)
+      exit(i & 7);
+    int status = -1;
+    if (wait(&status) != c || status != (i & 7))
+      return 9;
+  }
+  return 5;
+}
+
+static void
+test_kill_storm_fork_exit(void)
+{
+  printf("Test 20 (DL-21): kill don dap khi tien trinh dich fork/exit lien "
+         "tuc\n");
+  // Dich, cac con cua dich va killer deu ke thua SIG_IGN cho SIGUSR2.
+  set_handler(SIGUSR2, SIG_IGN);
+  int target = fork();
+  if (target == 0)
+    exit(kill_storm_target());
+
+  int killers[KS_KILLERS];
+  for (int k = 0; k < KS_KILLERS; k++) {
+    killers[k] = fork();
+    if (killers[k] == 0) {
+      for (;;)
+        for (int pid = target; pid < target + KS_RANGE; pid++)
+          kill(pid, SIGUSR2);
+    }
+  }
+
+  int status = 0;
+  int w = wait(&status); // killer khong tu thoat nen day la tien trinh dich
+  for (int k = 0; k < KS_KILLERS; k++)
+    kill(killers[k], SIGKILL);
+  for (int k = 0; k < KS_KILLERS; k++)
+    wait(0);
+  set_handler(SIGUSR2, SIG_DFL);
+
+  check(w == target && status != 9,
+        "moi wait() cua tien trinh dich nhan dung exit status");
+  check(status != 8,
+        "khong treo: 300 vong fork/exit xong trong gioi han thoi gian");
+  check(status == 5,
+        "tien trinh dich hoan tat va thoat binh thuong (status 5)");
+}
+
+// ---------------------------------------------------------------------------
+// Test 21 (DL-22): signal qua exec (quyet dinh D6). Qua exec: mask va pending
+// duoc giu, handler bi dat lai ve SIG_DFL, SIG_IGN duoc giu.
+// killtest tu exec lai chinh no o che do phu "killtest exec-helper <ca> <fd>".
+// ---------------------------------------------------------------------------
+static void
+exec_helper(int argc, char *argv[])
+{
+  int mode = atoi(argv[2]);
+  if (mode == 1) {
+    // Ca 1: SIGUSR1 bi chan va dang pending tu truoc exec.
+    int fd = atoi(argv[3]);
+    unsigned int cur = 0;
+    sigprocmask(SIG_BLOCK, 0, &cur);
+    write(fd, (cur & (1U << SIGUSR1)) ? "M" : "X", 1);
+    unsigned int usr1 = 1U << SIGUSR1;
+    sigprocmask(SIG_UNBLOCK, &usr1, 0); // pending + SIG_DFL -> ket thuc tai day
+    exit(4);                            // chi toi day neu pending bi mat
+  }
+  // Ca 2: SIGUSR2 la SIG_IGN tu truoc exec.
+  kill(getpid(), SIGUSR2);
+  exit(0);
+}
+
+static void
+test_signal_across_exec(void)
+{
+  printf(
+    "Test 21 (DL-22): signal qua exec (mask, pending, handler, SIG_IGN)\n");
+
+  // Ca 1: chan SIGUSR1, dang ky handler, tu gui de SIGUSR1 pending, roi exec.
+  int fd[2];
+  pipe(fd);
+  int pid = fork();
+  if (pid == 0) {
+    close(fd[0]);
+    unsigned int usr1 = 1U << SIGUSR1;
+    sigprocmask(SIG_BLOCK, &usr1, 0);
+    set_handler(SIGUSR1, on_usr1);
+    kill(getpid(), SIGUSR1);
+    // So fd viet thanh 2 chu so ("05"), atoi() doc lai duoc.
+    char fdstr[3] = {'0' + fd[1] / 10, '0' + fd[1] % 10, 0};
+    char *args[] = {"killtest", "exec-helper", "1", fdstr, 0};
+    exec("/killtest", args);
+    exit(1);
+  }
+  close(fd[1]);
+  char c = 0;
+  int n = read(fd[0], &c, 1);
+  close(fd[0]);
+  int status = 0;
+  wait(&status);
+  check(n == 1 && c == 'M', "mask duoc giu qua exec (SIGUSR1 van bi chan)");
+  check(status == -1,
+        "pending giu qua exec, handler ve SIG_DFL: mo chan -> ket thuc -1");
+
+  // Ca 2: SIGUSR2 = SIG_IGN truoc exec, chuong trinh moi tu gui SIGUSR2.
+  pid = fork();
+  if (pid == 0) {
+    set_handler(SIGUSR2, SIG_IGN);
+    char *args[] = {"killtest", "exec-helper", "2", 0};
+    exec("/killtest", args);
+    exit(1);
+  }
+  status = -1;
+  wait(&status);
+  check(status == 0, "SIG_IGN duoc giu qua exec: tu gui SIGUSR2 van song");
+}
+
 int
 main(int argc, char *argv[])
 {
+  if (argc >= 3 && strcmp(argv[1], "exec-helper") == 0)
+    exec_helper(argc, argv); // che do phu cua Test 21, khong tro ve
   printf("\n=== KILLTEST - signal core ===\n");
 
   test_invalid_sig();
@@ -900,6 +1040,8 @@ main(int argc, char *argv[])
   test_default_actions();
   test_alarm_wakeup();
   test_alarm_kill_stress();
+  test_kill_storm_fork_exit();
+  test_signal_across_exec();
 
   printf("=== Ket qua: %d PASS, %d FAIL ===\n", passed, failed);
   if (failed == 0)
