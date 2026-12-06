@@ -54,7 +54,7 @@ Theo quy định tại `AGENTS.md`, một ca kiểm thử chỉ được đánh 
 
 ---
 
-### 2.2. Module Handler & Context — Trần Việt Hưng (`HD-01` đến `HD-18`)
+### 2.2. Module Handler & Context — Trần Việt Hưng (`HD-01` đến `HD-21`)
 
 | Mã Test | Tình huống kiểm thử | Thiết lập & Hành động | Kết quả mong đợi | Trạng thái |
 |---|---|---|---|---|
@@ -66,7 +66,7 @@ Theo quy định tại `AGENTS.md`, một ca kiểm thử chỉ được đánh 
 | **HD-06** | Khôi phục Signal Mask | Trước handler mask = M1; trong handler mask = M2 | Sau `sigreturn()`, mask được khôi phục chính xác về M1 | PASS — `regtest` REG-05 |
 | **HD-07** | Nested Handlers 2 tầng | Handler `SIGUSR1` nhận tiếp `SIGUSR2` | Handler 2 chạy và unwind trước, sau đó Handler 1 hoàn tất | PASS — `regtest` REG-06 |
 | **HD-08** | Chống đệ quy lặp cùng signal | Trong handler `SIGUSR1`, gửi lại chính `SIGUSR1` | Signal mới bị pending do tự động mask, không lồng đệ quy tràn stack | PASS — `regtest` REG-30 |
-| **HD-09** | Xử lý Bad Stack Frame và kiểm tra biên Signal Frame | Gọi `sigreturn()` với con trỏ stack không căn lề, địa chỉ căn lề nằm ngoài `p->sz` hoặc frame vượt quá `p->sz` | Kernel gọi `kexit(-1)` diệt tiến trình an toàn, không panic | PASS — `regtest` REG-31, REG-42 |
+| **HD-09** | Xử lý Bad Stack Frame và kiểm tra biên Signal Frame | Gọi `sigreturn()` với con trỏ stack không căn lề, địa chỉ căn lề nằm ngoài `p->sz` hoặc frame vượt quá `p->sz` | Kernel gọi `kexit(-1)` diệt tiến trình an toàn, không panic | PASS — `regtest` REG-31, REG-45 |
 | **HD-10** | Căn lề Stack 16-byte | Đọc giá trị thanh ghi `sp` ngay đầu hàm handler | `sp % 16 == 0` tuyệt đối theo RISC-V ABI | PASS — `regtest` REG-32 |
 | **HD-11** | Nested Handlers 3 tầng | Handler `SIGUSR1` gửi tiếp `SIGUSR2`; Handler `SIGUSR2` gửi tiếp `SIGALRM` | Ba handler được thực thi đúng thứ tự lồng nhau; unwind theo LIFO; signal mask được khôi phục chính xác | PASS — `regtest` REG-34 |
 | **HD-12** | User Stack không đủ chỗ chứa Signal Frame | Cố tình đặt `sp` tại vị trí không đủ không gian để kernel ghi `sigframe` | Tiến trình con kết thúc với trạng thái `-1`; kernel không panic | PASS — `regtest` REG-35 |
@@ -76,6 +76,9 @@ Theo quy định tại `AGENTS.md`, một ca kiểm thử chỉ được đánh 
 | **HD-16** | Re-arm SIGALRM và bảo toàn trạng thái CPU | Đăng ký handler `SIGALRM`, đặt alarm ban đầu; handler tự gọi lại `alarm()` cho đến đủ 5 lần; thực hiện tính toán và kiểm tra `s1-s11` | Handler được gọi đủ 5 lần; kết quả tính toán chính xác; các thanh ghi `s1-s11` được bảo toàn sau các lần xử lý signal | PASS — `regtest` REG-39; CPUS=1, CPUS=4 |
 | **HD-17** | Alarm overrun khi SIGALRM handler đang chạy | Handler gọi `alarm(1)` rồi chạy bận khoảng 3 ticks; lặp 10 lần | SIGALRM hết hạn trong handler được giữ pending do tự block; handler kế tiếp chỉ chạy sau `sigreturn()`, không đệ quy; độ sâu tối đa 1 và `sp` main không đổi | PASS — `regtest` REG-40 (`CPUS=1`, `CPUS=4`) |
 | **HD-18** | SIGALRM lặp xen kẽ SIGUSR1 | SIGALRM re-arm 20 lần; tiến trình con gửi SIGUSR1 liên tục; kiểm tra nested hai chiều | Đủ 20 SIGALRM; nested hai chiều unwind LIFO; `s1-s11`, signal mask và `sp` main được bảo toàn | PASS — `regtest` REG-41 (`CPUS=1`, `CPUS=4`) |
+| **HD-19** | Handler trỏ đến địa chỉ không được ánh xạ | Đăng ký `sa_handler` tại địa chỉ user không được ánh xạ và gửi `SIGUSR1` | Tiến trình kết thúc với status `-1`; kernel không panic | PASS — `regtest` REG-42; CPUS=1, CPUS=4 |
+| **HD-20** | Restorer trỏ đến địa chỉ không được ánh xạ | Handler hợp lệ ghi dấu xác nhận; `sa_restorer` trỏ đến địa chỉ user không được ánh xạ | Handler chạy, sau đó tiến trình kết thúc với status `-1`; kernel không panic | PASS — `regtest` REG-43; CPUS=1, CPUS=4 |
+| **HD-21** | Stress 1.000 signal liên tiếp và bảo toàn Context | Handler tự gửi lại `SIGUSR1` khi signal hiện tại đang bị block; kiểm tra đủ 1.000 lượt, độ sâu handler, stack pointer, mask và `s1-s11` | Đủ 1.000 lượt; không nested cùng signal; stack, mask và các thanh ghi được bảo toàn | PASS — `regtest` REG-44; CPUS=1, CPUS=4 |
 
 ---
 

@@ -333,7 +333,7 @@ sigreturn() -> Khôi phục Main Program
 
 ---
 
-## 7. Ma trận Kiểm thử Module Handler (HD-01 đến HD-18)
+## 7. Ma trận Kiểm thử Module Handler (HD-01 đến HD-21)
 
 Toàn bộ ca kiểm thử nằm trong `user/regtest.c` (chạy: `$ regtest`, đã PASS trên `CPUS=1` và `CPUS=4`).
 
@@ -347,7 +347,7 @@ Toàn bộ ca kiểm thử nằm trong `user/regtest.c` (chạy: `$ regtest`, đ
 | **HD-06** | Khôi phục Signal Mask | Trước handler mask = M1; trong handler mask = M2 | Sau `sigreturn()`, mask được khôi phục chính xác về M1 | REG-05 |
 | **HD-07** | Nested Handlers 2 tầng | Handler `SIGUSR1` nhận tiếp `SIGUSR2` | Handler 2 chạy và unwind trước, sau đó Handler 1 hoàn tất | REG-06 |
 | **HD-08** | Chống đệ quy lặp cùng signal | Trong handler `SIGUSR1`, gửi lại chính `SIGUSR1` | Signal mới bị pending, không bị lồng đệ quy tràn stack | REG-30 |
-| **HD-09** | Xử lý Bad Stack Frame và kiểm tra biên Signal Frame | Gọi `sigreturn()` với con trỏ stack không căn lề, địa chỉ căn lề nằm ngoài `p->sz` hoặc frame vượt quá `p->sz` | Kernel gọi `kexit(-1)` diệt tiến trình an toàn, không panic | REG-31, REG-42 |
+| **HD-09** | Xử lý Bad Stack Frame và kiểm tra biên Signal Frame | Gọi `sigreturn()` với con trỏ stack không căn lề, địa chỉ căn lề nằm ngoài `p->sz` hoặc frame vượt quá `p->sz` | Kernel gọi `kexit(-1)` diệt tiến trình an toàn, không panic | REG-31, REG-45 |
 | **HD-10** | Căn lề Stack 16-byte | Đọc giá trị thanh ghi `sp` ngay dòng đầu tiên của hàm handler | `sp % 16 == 0` tuyệt đối | REG-32 |
 | **HD-11** | Nested Handlers 3 tầng | Handler `SIGUSR1` gửi tiếp `SIGUSR2`; Handler `SIGUSR2` gửi tiếp `SIGALRM` | Ba handler được thực thi đúng thứ tự lồng nhau; unwind theo LIFO; signal mask được khôi phục chính xác | REG-34 |
 | **HD-12** | User Stack không đủ chỗ chứa Signal Frame | Cố tình đặt `sp` tại vị trí không đủ không gian để kernel ghi `sigframe` | Tiến trình con kết thúc với trạng thái `-1`; kernel không panic | REG-35 |
@@ -357,3 +357,6 @@ Toàn bộ ca kiểm thử nằm trong `user/regtest.c` (chạy: `$ regtest`, đ
 | **HD-16** | Re-arm SIGALRM và bảo toàn trạng thái CPU | Đăng ký handler `SIGALRM`, đặt alarm ban đầu; handler tự gọi lại `alarm()` cho đến đủ 5 lần; thực hiện tính toán và kiểm tra `s1-s11` | Handler được gọi đủ 5 lần; kết quả tính toán chính xác; các thanh ghi `s1-s11` được bảo toàn sau các lần xử lý signal | REG-39 |
 | **HD-17** | Alarm overrun trong SIGALRM handler | Handler gọi `alarm(1)` rồi tiếp tục chạy bận khoảng 3 ticks; lặp lại 10 lần | SIGALRM hết hạn trong handler được giữ pending do tự block, chỉ chạy sau `sigreturn()`; không nested đệ quy cùng SIGALRM; độ sâu tối đa 1 và `sp` của main không đổi | REG-40 |
 | **HD-18** | SIGALRM lặp xen kẽ SIGUSR1 | Handler SIGALRM re-arm 20 lần; tiến trình con gửi SIGUSR1 liên tục; hai handler tạm mở mask peer để tạo nested hai chiều | Đủ 20 SIGALRM; SIGALRM có lúc nested trong SIGUSR1 và ngược lại; unwind LIFO; `s1-s11`, signal mask và `sp` của main được bảo toàn | REG-41 |
+| **HD-19** | Handler trỏ đến địa chỉ không được ánh xạ | Đăng ký `sa_handler` trỏ đến địa chỉ user không được ánh xạ, sau đó gửi `SIGUSR1` | Handler không thể thực thi; tiến trình bị kết thúc với trạng thái `-1`, kernel không panic | REG-42 |
+| **HD-20** | Restorer trỏ đến địa chỉ không được ánh xạ | Đăng ký handler hợp lệ nhưng đặt `sa_restorer` tại địa chỉ không được ánh xạ; handler ghi dấu xác nhận trước khi kết thúc | Handler được thực thi, sau đó restorer lỗi và tiến trình kết thúc với trạng thái `-1`, kernel không panic | REG-43 |
+| **HD-21** | Stress 1.000 signal liên tiếp và bảo toàn Context | Handler `SIGUSR1` tự gửi lại một `SIGUSR1` khi signal hiện tại đang tự động bị block; lặp đến đủ 1.000 lượt | Xử lý đủ 1.000 lượt; độ sâu handler tối đa là 1; handler `sp` ổn định; `sp` của main, signal mask và `s1-s11` được bảo toàn | REG-44 |
