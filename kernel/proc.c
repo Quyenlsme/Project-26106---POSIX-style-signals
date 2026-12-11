@@ -146,7 +146,8 @@ found:
   p->context.ra = (uint64)forkret;
   p->context.sp = p->kstack + PGSIZE;
 
-  // Signal state initialization
+  // Signal & process group state initialization
+  p->pgid = 0;
   p->pending_signals = 0;
   p->blocked_signals = 0;
   p->alarm_deadline = 0;
@@ -174,6 +175,7 @@ freeproc(struct proc *p)
   p->pagetable = 0;
   p->sz = 0;
   p->pid = 0;
+  p->pgid = 0;
   p->name[0] = 0;
   p->chan = 0;
   p->killed = 0;
@@ -278,9 +280,14 @@ growproc(int n)
 int
 kfork(void)
 {
-  int i, pid;
+  int i, pid, parent_pgid;
   struct proc *np;
   struct proc *p = myproc();
+
+  // Đọc pgid của cha dưới p->lock trước khi cấp phát tiến trình con
+  acquire(&p->lock);
+  parent_pgid = p->pgid;
+  release(&p->lock);
 
   // Allocate process.
   if ((np = allocproc()) == 0) {
@@ -309,7 +316,8 @@ kfork(void)
 
   safestrcpy(np->name, p->name, sizeof(p->name));
 
-  // Inherit signal mask and actions (D6); do NOT inherit pending and alarm.
+  // Inherit pgid, signal mask and actions (D6); reset pending and alarm.
+  np->pgid = parent_pgid;
   np->blocked_signals = p->blocked_signals;
   for (i = 0; i < NSIG; i++) {
     np->sig_actions[i] = p->sig_actions[i];
@@ -647,8 +655,7 @@ kkill(int pid, int sig)
   if (pid <= 0 || sig <= 0 || sig >= NSIG)
     return -1;
 
-  // DL-17: từ chối signal không được hỗ trợ, không bật bit pending,
-  // không đánh thức nhầm tiến trình đang ngủ.
+  // Từ chối signal ngoài SUPPORTED_MASK: không bật bit pending và không đánh thức tiến trình đang ngủ.
   if (!(SUPPORTED_MASK & (1U << sig)))
     return -1;
 
@@ -672,6 +679,64 @@ kkill(int pid, int sig)
     release(&p->lock);
   }
   return -1;
+}
+
+// Đặt pgid cho tiến trình đang sống có mã pid (bảo vệ bởi p->lock).
+void
+proc_setpgid(int pid, int pgid)
+{
+  struct proc *p;
+
+  if (pid <= 0 || pgid < 0)
+    return;
+  for (p = proc; p < &proc[NPROC]; p++) {
+    acquire(&p->lock);
+    if (p->pid == pid && p->state != UNUSED && p->state != ZOMBIE) {
+      p->pgid = pgid;
+      release(&p->lock);
+      return;
+    }
+    release(&p->lock);
+  }
+}
+
+// Tách tiến trình khỏi nhóm tiền cảnh (dùng cho tiến trình chạy nền &).
+void
+proc_detach_pgid(struct proc *p)
+{
+  acquire(&p->lock);
+  p->pgid = 0;
+  release(&p->lock);
+}
+
+// Gửi signal tới mọi tiến trình đang sống thuộc nhóm pgid (gọi được từ ngắt).
+int
+kkill_pgid(int pgid, int sig)
+{
+  struct proc *p;
+  int sent = 0;
+
+  if (pgid <= 0 || sig <= 0 || sig >= NSIG)
+    return -1;
+  if (!(SUPPORTED_MASK & (1U << sig)))
+    return -1;
+
+  for (p = proc; p < &proc[NPROC]; p++) {
+    acquire(&p->lock);
+    if (p->pgid == pgid && p->state != UNUSED && p->state != ZOMBIE) {
+      if (sig == SIGKILL) {
+        p->killed = 1;
+        p->chan = 0;
+        if (p->state == SLEEPING)
+          p->state = RUNNABLE;
+      } else {
+        sig_send(p, sig);
+      }
+      sent = 1;
+    }
+    release(&p->lock);
+  }
+  return sent ? 0 : -1;
 }
 
 void

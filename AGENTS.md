@@ -1,7 +1,5 @@
 # Hướng dẫn AI làm việc với dự án POSIX-style signals trên xv6-riscv
 
-*Cập nhật: 29/11/2026, cuối tuần 6. Bản đầu: 24/10/2026.*
-
 ## 1. Context và mục tiêu
 
 Dự án môn Hệ điều hành: **Đề tài 26106 — POSIX-style signals (Processes, ★★)** trên xv6-riscv.
@@ -135,8 +133,8 @@ Các quyết định đã chốt nằm trong `docs/signal-design.md` (D1–D6) v
 - Signal bị block **vẫn pending**; unmask kích hoạt delivery tại điểm trở về user mode.
 - `alarm(n)` tính deadline tuyệt đối `ticks + n`, so sánh có dấu trong `clockintr` trên CPU 0; `alarm(0)` hủy; alarm mới thay alarm cũ; không kế thừa qua `fork`, hủy khi `exec`.
 - Timer interrupt chỉ đặt bit pending; không chạy handler user trong timer interrupt. Demo periodic tự re-arm trong handler.
-- **Ctrl+C:** `consoleintr()` nhận `0x03`, in `^C`, gọi `kkill(fg_pid, SIGINT)` dưới `cons.lock` (hoặc in lại `$ ` nếu `fg_pid == 0`); `sh.c` gọi `setfg()` ở cả con (`getpid()`) và cha (`pid`) sau `fork`, rồi `setfg(0)` sau `wait`. Giới hạn đã ghi: chỉ ngắt con trực tiếp của shell (chưa có process group cho pipeline).
-- Test tối thiểu: block/unblock, pending khi masked, nhiều signals, alarm one-shot/re-arm/thay/hủy, race với exit, alarm + mask, 4 tình huống Ctrl+C (tại dấu nhắc, có handler, `SIG_DFL`, tiến trình chạy nền `&`).
+- **Ctrl+C:** `consoleintr()` nhận `0x03`, in `^C`, gọi `kkill_pgid(fg_pgid, SIGINT)` dưới `cons.lock -> p->lock` (hoặc in lại `$ ` nếu `fg_pgid == 0`); `sh.c` đặt nhóm tiền cảnh qua `setfg()` cho lệnh foreground, dùng `setfg(-1)` tách `pgid = 0` cho nhánh `BACK` (`&`), và đặt `SIG_IGN` cho tiến trình trung gian `PIPE` trước `wait` để ngắt sạch toàn bộ pipeline.
+- Test tối thiểu: block/unblock, pending khi masked, nhiều signals, alarm one-shot/re-arm/thay/hủy, race với exit, alarm + mask, các tình huống Ctrl+C (tại dấu nhắc, có handler, `SIG_DFL`, tiến trình chạy nền `&`, pipeline `a | b` và `bg & ; fg`).
 
 ## 10. Build và kiểm thử
 
@@ -168,7 +166,7 @@ Thoát QEMU: `Ctrl+A` rồi `X`. Ctrl+C trong QEMU được gửi vào xv6 (demo
 
 ### 10.3. CI và minh chứng
 
-- CI hiện có (`.github/workflows/test.yml`, job linux): kiểm tra định dạng (`make fmt && git diff --exit-code`), build kernel và `fs.img`, `./test-xv6.py usertests`, `./test-xv6.py crash`, và `./test-xv6.py signals` (AU-01..04). Job macOS chỉ build.
+- CI hiện có (`.github/workflows/test.yml`, job linux): kiểm tra định dạng (`make fmt && git diff --exit-code`), build kernel và `fs.img`, `./test-xv6.py usertests`, `./test-xv6.py crash`, và `./test-xv6.py signals` trên cả `CPUS=1` và `CPUS=4` (AU-01..05). Job macOS chỉ build.
 - CI lỗi do `apt-get` hoặc DNS (`Temporary failure resolving`) không phải lỗi code: cancel và re-run, không sửa code để "fix".
 - Giữ log khi test thất bại để chẩn đoán (không commit `test-xv6.out`), phân biệt QEMU timeout, test timeout và kernel panic. Không dùng `retry until pass` rồi giấu lần thất bại.
 - Không để GitHub Actions hoặc script tự dùng token/secret ngoài phạm vi được cấp.
@@ -193,7 +191,7 @@ Khung thời gian và phân công theo **kế hoạch 8 tuần** của nhóm (`P
 
 Thư mục `docs/` chỉ giữ các tài liệu thiết kế, phân tích kỹ thuật và kế hoạch kiểm thử cốt lõi:
 
-- `docs/signal-design.md`: API/ABI chung, cấu trúc dữ liệu, lifecycle, quyết định D1–D6 và 10 quy tắc hệ thống. **Nguồn chân lý duy nhất.**
+- `docs/signal-design.md`: API/ABI chung, cấu trúc dữ liệu, lifecycle, quyết định D1–D6 và 12 quy tắc hệ thống. **Nguồn chân lý duy nhất.**
 - `docs/signal-delivery.md`, `docs/signal-core-locking.md`: thiết kế và phân tích khóa của Quyền.
 - `docs/signal-handler.md`: thiết kế của Hưng.
 - `docs/signal-mask-alarm.md`: thiết kế của Kiên, gồm Ctrl+C (§9).
