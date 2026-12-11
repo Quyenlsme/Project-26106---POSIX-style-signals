@@ -1,7 +1,5 @@
 # Hướng dẫn AI làm việc với dự án POSIX-style signals trên xv6-riscv
 
-*Cập nhật: 29/11/2026, cuối tuần 6. Bản đầu: 24/10/2026.*
-
 ## 1. Context và mục tiêu
 
 Dự án môn Hệ điều hành: **Đề tài 26106 — POSIX-style signals (Processes, ★★)** trên xv6-riscv.
@@ -193,7 +191,7 @@ Khung thời gian và phân công theo **kế hoạch 8 tuần** của nhóm (`P
 
 Thư mục `docs/` chỉ giữ các tài liệu thiết kế, phân tích kỹ thuật và kế hoạch kiểm thử cốt lõi:
 
-- `docs/signal-design.md`: API/ABI chung, cấu trúc dữ liệu, lifecycle, quyết định D1–D6 và 10 quy tắc hệ thống. **Nguồn chân lý duy nhất.**
+- `docs/signal-design.md`: API/ABI chung, cấu trúc dữ liệu, lifecycle, quyết định D1–D6 và 12 quy tắc hệ thống. **Nguồn chân lý duy nhất.**
 - `docs/signal-delivery.md`, `docs/signal-core-locking.md`: thiết kế và phân tích khóa của Quyền.
 - `docs/signal-handler.md`: thiết kế của Hưng.
 - `docs/signal-mask-alarm.md`: thiết kế của Kiên, gồm Ctrl+C (§9).

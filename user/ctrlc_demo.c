@@ -1,6 +1,6 @@
-// user/ctrlc_demo.c — Demo 1 (DL-11): Ctrl+C gửi SIGINT tới foreground process
+// user/ctrlc_demo.c — Demo 1: Ctrl+C gửi SIGINT tới nhóm tiến trình tiền cảnh
 // Dự án 26106 — POSIX-style signals trên xv6-riscv
-// Người viết: Nguyễn Trung Kiên — Tuần 4
+// Người viết: Nguyễn Trung Kiên
 //
 // Cách dùng:
 //   ctrlc_demo      -> đăng ký handler SIGINT, bắt Ctrl+C rồi thoát sạch

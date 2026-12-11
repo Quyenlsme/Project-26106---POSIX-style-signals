@@ -52,7 +52,7 @@ Tất cả các thành viên và module bắt buộc phải tuân thủ tuyệt 
 - `struct sigaction` bao gồm:
   - `sa_handler`: Con trỏ hàm xử lý, hoặc `SIG_DFL`, hoặc `SIG_IGN`.
   - `sa_mask`: Mặt nạ các tín hiệu bị chặn bổ sung trong lúc handler thực thi.
-  - `sa_flags`: Cờ điều khiển (hiện tại bắt buộc phải bằng 0).
+  - `sa_flags`: Cờ điều khiển (bắt buộc phải bằng 0).
   - `sa_restorer`: Địa chỉ hàm trampoline ở user space thực hiện `ecall` gọi `sigreturn()`.
 - `struct sigframe` chỉ bao gồm:
   - `saved_tf`: Lưu lại toàn bộ 32 thanh ghi CPU cũ.
@@ -149,13 +149,13 @@ Tuyệt đối không lồng hai khóa này vào nhau để triệt tiêu hoàn 
 | `sigprocmask` | `25` | `int sigprocmask(int, const unsigned int *, unsigned int *);` | `uint64 sys_sigprocmask(void);` (`kernel/sysproc.c`) |
 | `alarm` | `26` | `int alarm(int);` | `uint64 sys_alarm(void);` (`kernel/sysproc.c`) |
 | `setfg` | `27` | `int setfg(int);` | `uint64 sys_setfg(void);` (`kernel/sysproc.c` $\to$ `console_setfg` / `proc_detach_pgid`) |
-| `kill` | `6` (sửa đổi) | `int kill(int, int);` | `int kkill(int, int);` (`kernel/proc.c`) |
+| `kill` | `6` | `int kill(int, int);` | `int kkill(int, int);` (`kernel/proc.c`) |
 
 ---
 
 ## 6. Quy tắc Signal của Toàn bộ Hệ thống (System Signal Invariants)
 
-Nhóm thống nhất 10 bất biến kỹ thuật cốt lõi chi phối toàn bộ hành vi xử lý tín hiệu trên xv6-riscv, mỗi quy tắc đều được chứng minh bằng các bài kiểm thử thực tế:
+Nhóm thống nhất 12 quy tắc kỹ thuật cốt lõi chi phối toàn bộ hành vi xử lý tín hiệu và phạm vi đồ án trên xv6-riscv, mỗi quy tắc đều được chứng minh bằng các bài kiểm thử thực tế:
 
 1. **Gộp tín hiệu lặp lại (Signal Coalescing):**
    - Trạng thái tín hiệu chờ được lưu dưới dạng bitmask `p->pending_signals`.
@@ -185,9 +185,9 @@ Nhóm thống nhất 10 bất biến kỹ thuật cốt lõi chi phối toàn b�
    - *Chứng minh:* `DL-10` (`killtest` T4, T6, T10), `PA-02`, `PA-05`.
 
 6. **Kế thừa trạng thái qua `fork()` và `exec()`:**
-   - Qua `fork()`: tiến trình con thừa kế toàn bộ cấu hình `sig_actions[]` và `blocked_signals` của cha; `pending_signals` và `alarm_deadline` được reset về 0 (con không thừa kế timer của cha).
-   - Qua `exec()`: toàn bộ handler tùy biến được reset về `SIG_DFL` (giữ nguyên `SIG_IGN`), `blocked_signals` và `pending_signals` được giữ nguyên, và `alarm_deadline` được hủy về 0 dưới `p->lock`.
-   - *Chứng minh:* `IN-03` (REG-25, REG-26, REG-27), `IN-04` (REG-28), `AL-07` (`sigtest` T2.6), `AL-09` (`sigtest` T2.8).
+   - Qua `fork()`: tiến trình con thừa kế `pgid`, `sig_actions[]` và `blocked_signals` của cha; `pending_signals` và `alarm_deadline` được reset về 0 (con không thừa kế timer của cha).
+   - Qua `exec()`: toàn bộ handler tùy biến được reset về `SIG_DFL` (giữ nguyên `SIG_IGN`), giữ nguyên `pgid`, `blocked_signals` và `pending_signals`, và `alarm_deadline` được hủy về 0 dưới `p->lock`.
+   - *Chứng minh:* `IN-03` (REG-25, REG-26, REG-27), `IN-04` (REG-28), `AL-07` (`sigtest` T2.6), `AL-09` (`sigtest` T2.8), `DL-22` (`killtest` T21).
 
 7. **Hành vi mặc định (`SIG_DFL`):**
    - Mọi tín hiệu được hỗ trợ (`SIGHUP`, `SIGINT`, `SIGQUIT`, `SIGUSR1`, `SIGUSR2`, `SIGALRM`, `SIGTERM`) nếu không đăng ký handler thì hành vi mặc định là kết thúc tiến trình với exit code `-1`.
@@ -205,5 +205,12 @@ Nhóm thống nhất 10 bất biến kỹ thuật cốt lõi chi phối toàn b�
 
 10. **Giới hạn User Stack và An toàn `sigframe`:**
     - Mỗi tiến trình có 1 trang user stack (`USERSTACK = 1`). Khi dựng `sigframe` không đủ chỗ hoặc `sigreturn()` gặp địa chỉ frame không căn lề 16-byte / ngoài `[0, p->sz)`, kernel kết thúc tiến trình an toàn bằng `kexit(-1)` và không panic.
-    - *Chứng minh:* `HD-09` (REG-31), `HD-12` (REG-35).
+    - *Chứng minh:* `HD-09` (REG-31, REG-45), `HD-12` (REG-35).
 
+11. **`kill()` an toàn với tiến trình ở mọi trạng thái:**
+    - `kkill()` duyệt bảng tiến trình dưới `p->lock`, bỏ qua slot `UNUSED`/`ZOMBIE` (trả `-1`); gửi tới tiến trình đang được tạo, đang chạy hay đang thoát đều không làm hỏng trạng thái hay exit status.
+    - *Chứng minh:* `DL-14` (`killtest` T13), `DL-21` (`killtest` T20).
+
+12. **Phạm vi: không triển khai phần stretch:**
+    - Nhóm không triển khai SIGSEGV kèm fault address và semantics `EINTR` đầy đủ. Syscall đang chờ bị signal có handler ngắt trả về `-1` (quy tắc 5); hệ thống không có `errno`.
+    - Lỗi trang trong user mode vẫn kết thúc tiến trình theo cơ chế gốc của xv6 (`usertrap` → `setkilled`).

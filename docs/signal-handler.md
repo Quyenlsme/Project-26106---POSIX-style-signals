@@ -81,7 +81,7 @@ Chuẩn RISC-V Calling Convention quy định con trỏ ngăn xếp (`sp`) luôn
 struct sigaction {
   void (*sa_handler)(int);     // Con trỏ hàm xử lý, hoặc SIG_DFL, hoặc SIG_IGN
   sigset_t sa_mask;            // Các tín hiệu bị chặn bổ sung trong thời gian handler chạy
-  int sa_flags;                // Cờ điều khiển hành vi (hiện tại bắt buộc bằng 0)
+  int sa_flags;                // Cờ điều khiển hành vi (bắt buộc bằng 0)
   void (*sa_restorer)(void);   // Địa chỉ đoạn mã user thực hiện gọi sigreturn()
 };
 ```
@@ -94,29 +94,31 @@ sys_sigaction():
        - sig == SIGKILL: trả về -1 (chuẩn POSIX nghiêm cấm thay đổi handler của SIGKILL).
        - !(SUPPORTED_MASK & (1U << sig)): trả về -1 (từ chối signal ngoài tập hỗ trợ, nhất quán với kkill).
 
-    2. Đọc cấu hình cũ ra user (nếu oldact_user_addr != 0):
-       - Sao chép p->sig_actions[sig] ra vùng nhớ user qua copyout().
-       - Nếu lỗi bộ nhớ: trả về -1.
-
-    3. Nạp cấu hình mới từ user vào kernel (nếu act_user_addr != 0):
-       - Sao chép từ user vào biến tạm newact qua copyin().
+    2. Nạp và kiểm tra cấu hình mới từ user vào biến tạm newact (nếu act_user_addr != 0):
+       - Sao chép từ user vào biến tạm newact qua copyin(); nếu lỗi trả về -1.
        - Kiểm tra tính toàn vẹn:
            + newact.sa_flags != 0: trả về -1 (từ chối flags không hỗ trợ).
            + Nếu handler là hàm thật (khác SIG_DFL và SIG_IGN) nhưng sa_restorer == 0:
                  trả về -1 (bắt buộc phải có restorer để quay về an toàn).
        - Chuẩn hóa mask bổ sung:
            newact.sa_mask = sig_sanitize(newact.sa_mask);
-       - Ghi đè vào bảng của tiến trình:
-           p->sig_actions[sig] = newact;
 
-    4. Trả về 0 (thành công).
+    3. Ghi cấu hình cũ ra user (nếu oldact_user_addr != 0):
+       - Sao chép p->sig_actions[sig] ra vùng nhớ user qua copyout().
+       - Nếu lỗi bộ nhớ: trả về -1 (không thay đổi p->sig_actions[sig]).
+       *(Đọc newact trước khi ghi oldact bảo đảm an toàn cả khi act == oldact và tránh làm bẩn oldact nếu act không hợp lệ.)*
+
+    4. Cập nhật bảng hành vi (nếu act_user_addr != 0):
+       - p->sig_actions[sig] = newact;
+
+    5. Trả về 0 (thành công).
 ```
 
 ---
 
 ## 4. Dựng Khung Ngăn xếp: Hàm `sig_setup_frame()`
 
-Khi module Delivery của Quyền quyết định kích hoạt một User Handler, hàm `sig_setup_frame()` sẽ được triệu gọi để chuẩn bị ngữ cảnh:
+Khi `sig_deliver()` quyết định kích hoạt một User Handler, hàm `sig_setup_frame()` sẽ được triệu gọi để chuẩn bị ngữ cảnh:
 
 ```c
 int sig_setup_frame(int sig, struct sigaction *act) {
@@ -326,14 +328,14 @@ sigreturn() -> Khôi phục Main Program
 ### 6.3. Giới hạn độ sâu Nested Handlers
 
 - Cơ chế nested handler sử dụng chính User Stack của tiến trình để lưu các `sigframe`.
-- Trong thiết kế hiện tại, mỗi tiến trình có `USERSTACK = 1` (một trang User Stack).
+- Mỗi tiến trình có `USERSTACK = 1` (một trang User Stack).
 - Mỗi lần phát sinh nested handler, kernel cần dành thêm không gian trên User Stack để lưu `sigframe` mới.
 - Do dung lượng User Stack có giới hạn, độ sâu nested handler cũng bị giới hạn bởi không gian stack còn lại.
 - Nếu không đủ không gian để đặt `sigframe`, thao tác dựng signal frame thất bại và tiến trình bị kết thúc với trạng thái `-1`, thay vì làm kernel panic.
 
 ---
 
-## 7. Ma trận Kiểm thử Module Handler (HD-01 đến HD-18)
+## 7. Ma trận Kiểm thử Module Handler (HD-01 đến HD-21)
 
 Toàn bộ ca kiểm thử nằm trong `user/regtest.c` (chạy: `$ regtest`, đã PASS trên `CPUS=1` và `CPUS=4`).
 
@@ -347,7 +349,7 @@ Toàn bộ ca kiểm thử nằm trong `user/regtest.c` (chạy: `$ regtest`, đ
 | **HD-06** | Khôi phục Signal Mask | Trước handler mask = M1; trong handler mask = M2 | Sau `sigreturn()`, mask được khôi phục chính xác về M1 | REG-05 |
 | **HD-07** | Nested Handlers 2 tầng | Handler `SIGUSR1` nhận tiếp `SIGUSR2` | Handler 2 chạy và unwind trước, sau đó Handler 1 hoàn tất | REG-06 |
 | **HD-08** | Chống đệ quy lặp cùng signal | Trong handler `SIGUSR1`, gửi lại chính `SIGUSR1` | Signal mới bị pending, không bị lồng đệ quy tràn stack | REG-30 |
-| **HD-09** | Xử lý Bad Stack Frame | Cố tình gọi `sigreturn()` với con trỏ stack không căn lề hoặc trỏ ra ngoài bộ nhớ | Kernel gọi `kexit(-1)` diệt tiến trình an toàn, không panic | REG-31 |
+| **HD-09** | Xử lý Bad Stack Frame và kiểm tra biên Signal Frame | Gọi `sigreturn()` với con trỏ stack không căn lề, địa chỉ căn lề nằm ngoài `p->sz` hoặc frame vượt quá `p->sz` | Kernel gọi `kexit(-1)` diệt tiến trình an toàn, không panic | REG-31, REG-45 |
 | **HD-10** | Căn lề Stack 16-byte | Đọc giá trị thanh ghi `sp` ngay dòng đầu tiên của hàm handler | `sp % 16 == 0` tuyệt đối | REG-32 |
 | **HD-11** | Nested Handlers 3 tầng | Handler `SIGUSR1` gửi tiếp `SIGUSR2`; Handler `SIGUSR2` gửi tiếp `SIGALRM` | Ba handler được thực thi đúng thứ tự lồng nhau; unwind theo LIFO; signal mask được khôi phục chính xác | REG-34 |
 | **HD-12** | User Stack không đủ chỗ chứa Signal Frame | Cố tình đặt `sp` tại vị trí không đủ không gian để kernel ghi `sigframe` | Tiến trình con kết thúc với trạng thái `-1`; kernel không panic | REG-35 |
@@ -357,3 +359,6 @@ Toàn bộ ca kiểm thử nằm trong `user/regtest.c` (chạy: `$ regtest`, đ
 | **HD-16** | Re-arm SIGALRM và bảo toàn trạng thái CPU | Đăng ký handler `SIGALRM`, đặt alarm ban đầu; handler tự gọi lại `alarm()` cho đến đủ 5 lần; thực hiện tính toán và kiểm tra `s1-s11` | Handler được gọi đủ 5 lần; kết quả tính toán chính xác; các thanh ghi `s1-s11` được bảo toàn sau các lần xử lý signal | REG-39 |
 | **HD-17** | Alarm overrun trong SIGALRM handler | Handler gọi `alarm(1)` rồi tiếp tục chạy bận khoảng 3 ticks; lặp lại 10 lần | SIGALRM hết hạn trong handler được giữ pending do tự block, chỉ chạy sau `sigreturn()`; không nested đệ quy cùng SIGALRM; độ sâu tối đa 1 và `sp` của main không đổi | REG-40 |
 | **HD-18** | SIGALRM lặp xen kẽ SIGUSR1 | Handler SIGALRM re-arm 20 lần; tiến trình con gửi SIGUSR1 liên tục; hai handler tạm mở mask peer để tạo nested hai chiều | Đủ 20 SIGALRM; SIGALRM có lúc nested trong SIGUSR1 và ngược lại; unwind LIFO; `s1-s11`, signal mask và `sp` của main được bảo toàn | REG-41 |
+| **HD-19** | Handler trỏ đến địa chỉ không được ánh xạ | Đăng ký `sa_handler` trỏ đến địa chỉ user không được ánh xạ, sau đó gửi `SIGUSR1` | Handler không thể thực thi; tiến trình bị kết thúc với trạng thái `-1`, kernel không panic | REG-42 |
+| **HD-20** | Restorer trỏ đến địa chỉ không được ánh xạ | Đăng ký handler hợp lệ nhưng đặt `sa_restorer` tại địa chỉ không được ánh xạ; handler ghi dấu xác nhận trước khi kết thúc | Handler được thực thi, sau đó restorer lỗi và tiến trình kết thúc với trạng thái `-1`, kernel không panic | REG-43 |
+| **HD-21** | Stress 1.000 signal liên tiếp và bảo toàn Context | Handler `SIGUSR1` tự gửi lại một `SIGUSR1` khi signal hiện tại đang tự động bị block; lặp đến đủ 1.000 lượt | Xử lý đủ 1.000 lượt; độ sâu handler tối đa là 1; handler `sp` ổn định; `sp` của main, signal mask và `s1-s11` được bảo toàn | REG-44 |

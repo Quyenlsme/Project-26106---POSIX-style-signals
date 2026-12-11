@@ -655,8 +655,7 @@ kkill(int pid, int sig)
   if (pid <= 0 || sig <= 0 || sig >= NSIG)
     return -1;
 
-  // DL-17: từ chối signal không được hỗ trợ, không bật bit pending,
-  // không đánh thức nhầm tiến trình đang ngủ.
+  // Từ chối signal ngoài SUPPORTED_MASK: không bật bit pending và không đánh thức tiến trình đang ngủ.
   if (!(SUPPORTED_MASK & (1U << sig)))
     return -1;
 

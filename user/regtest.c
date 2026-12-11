@@ -1,11 +1,23 @@
-
-// user/regtest.c — Bộ kiểm thử Signal Handler & Khôi phục Context cho xv6-riscv (REG-01..REG-41)
+// user/regtest.c — Bộ kiểm thử Signal Handler & Khôi phục Context (REG-01..REG-45, HD-01..HD-21)
 // Đề tài 26106 — POSIX-style signals trên xv6-riscv
-// Người viết: Trần Việt Hưng — Tuần 3 (Hoàn thiện HD-01..HD-10)
+// Người viết: Trần Việt Hưng
 
 #include "kernel/types.h"
 #include "kernel/signal.h"
+
 #include "user/user.h"
+
+// Bien va handler phuc vu REG-43 (HD-20).
+static volatile int reg43_notify_fd = -1;
+
+static void
+reg43_restorer_probe(int sig)
+{
+  char marker = (sig == SIGUSR1) ? 'H' : 'X';
+
+  if (reg43_notify_fd >= 0)
+    (void)write(reg43_notify_fd, &marker, 1);
+}
 
 int handler_called = 0;
 int fork_handler_called = 0;
@@ -658,6 +670,161 @@ reg41_alrm_handler(int sig)
 
   reg41_leave(SIGALRM);
 }
+
+// REG-44: HD-21 - Stress 1000 SIGUSR1 lien tiep va bao toan context.
+#define REG44_ROUNDS        1000
+#define REG44_TIMEOUT_TICKS 3000
+
+static volatile int reg44_fired = 0;
+static volatile int reg44_depth = 0;
+static volatile int reg44_max_depth = 0;
+static volatile int reg44_error = 0;
+static volatile int reg44_mask_error = 0;
+static volatile int reg44_handler_sp_set = 0;
+static volatile uint64 reg44_handler_sp = 0;
+
+static sigset_t reg44_runmask;
+static sigset_t reg44_observed_mask;
+
+static void
+reg44_handler(int sig)
+{
+  uint64 current_sp;
+  unsigned int current_mask = 0;
+
+  if (sig != SIGUSR1)
+    reg44_error = 1;
+
+  reg44_depth++;
+
+  if (reg44_depth > reg44_max_depth)
+    reg44_max_depth = reg44_depth;
+
+  if (reg44_depth > 1)
+    reg44_error = 1;
+
+  asm volatile("mv %0, sp" : "=r"(current_sp));
+
+  if (!reg44_handler_sp_set) {
+    reg44_handler_sp = current_sp;
+    reg44_handler_sp_set = 1;
+  } else if (reg44_handler_sp != current_sp) {
+    reg44_error = 1;
+  }
+
+  // SIGUSR1 phai tu dong bi block trong handler cua chinh no.
+  if (sigprocmask(SIG_BLOCK, 0, &current_mask) < 0 ||
+      !(current_mask & (1U << SIGUSR1))) {
+    reg44_mask_error = 1;
+  }
+
+  reg44_fired++;
+
+  // Tu gui lai SIGUSR1. Signal nay se pending vi dang bi block.
+  if (reg44_fired < REG44_ROUNDS) {
+    if (kill(getpid(), SIGUSR1) < 0)
+      reg44_error = 1;
+  }
+
+  reg44_depth--;
+}
+
+// Ham C duoc goi tu assembly probe.
+int
+reg44_run_chain(void)
+{
+  int start;
+
+  // Mo chan SIGUSR1 va phat signal dau tien.
+  if (sigprocmask(SIG_SETMASK, &reg44_runmask, 0) < 0)
+    return -1;
+
+  if (kill(getpid(), SIGUSR1) < 0)
+    return -1;
+
+  start = uptime();
+
+  while (reg44_fired < REG44_ROUNDS) {
+    if (uptime() - start >= REG44_TIMEOUT_TICKS)
+      return -1;
+  }
+
+  // Sau khi handler cuoi cung ket thuc, chan SIGUSR1 lai.
+  // Gia tri tra ve trong reg44_observed_mask la mask truoc khi block.
+  if (sigprocmask(SIG_BLOCK, &(sigset_t){1U << SIGUSR1}, &reg44_observed_mask) <
+      0)
+    return -1;
+
+  return 0;
+}
+
+// Assembly probe: giu s1-s11 trong suot chuoi 1000 signal.
+__asm__(".text\n"
+        ".align 2\n"
+        ".globl reg44_register_probe\n"
+        ".type reg44_register_probe, @function\n"
+        "reg44_register_probe:\n"
+        "addi sp, sp, -112\n"
+        "sd s1, 0(sp)\n"
+        "sd s2, 8(sp)\n"
+        "sd s3, 16(sp)\n"
+        "sd s4, 24(sp)\n"
+        "sd s5, 32(sp)\n"
+        "sd s6, 40(sp)\n"
+        "sd s7, 48(sp)\n"
+        "sd s8, 56(sp)\n"
+        "sd s9, 64(sp)\n"
+        "sd s10, 72(sp)\n"
+        "sd s11, 80(sp)\n"
+        "sd ra, 88(sp)\n"
+        "sd a0, 96(sp)\n"
+
+        // Nap gia tri kiem thu vao s1-s11.
+        "li s1, 0x441\n"
+        "li s2, 0x442\n"
+        "li s3, 0x443\n"
+        "li s4, 0x444\n"
+        "li s5, 0x445\n"
+        "li s6, 0x446\n"
+        "li s7, 0x447\n"
+        "li s8, 0x448\n"
+        "li s9, 0x449\n"
+        "li s10, 0x44a\n"
+        "li s11, 0x44b\n"
+
+        "call reg44_run_chain\n"
+
+        // Luu ket qua cac thanh ghi.
+        "ld t0, 96(sp)\n"
+        "sd s1, 0(t0)\n"
+        "sd s2, 8(t0)\n"
+        "sd s3, 16(t0)\n"
+        "sd s4, 24(t0)\n"
+        "sd s5, 32(t0)\n"
+        "sd s6, 40(t0)\n"
+        "sd s7, 48(t0)\n"
+        "sd s8, 56(t0)\n"
+        "sd s9, 64(t0)\n"
+        "sd s10, 72(t0)\n"
+        "sd s11, 80(t0)\n"
+
+        "ld ra, 88(sp)\n"
+        "ld s1, 0(sp)\n"
+        "ld s2, 8(sp)\n"
+        "ld s3, 16(sp)\n"
+        "ld s4, 24(sp)\n"
+        "ld s5, 32(sp)\n"
+        "ld s6, 40(sp)\n"
+        "ld s7, 48(sp)\n"
+        "ld s8, 56(sp)\n"
+        "ld s9, 64(sp)\n"
+        "ld s10, 72(sp)\n"
+        "ld s11, 80(sp)\n"
+        "addi sp, sp, 112\n"
+        "ret\n"
+        ".size reg44_register_probe, .-reg44_register_probe\n");
+
+extern int reg44_register_probe(uint64 *);
 
 int
 main(int argc, char *argv[])
@@ -2744,6 +2911,323 @@ main(int argc, char *argv[])
     }
   }
 
+  // REG-42: HD-19 - Handler tro vao vung dia chi khong duoc map.
+  {
+    int pid = fork();
+
+    if (pid < 0) {
+      printf("REG-42 FAIL: fork\n");
+      exit(1);
+    }
+
+    if (pid == 0) {
+      struct sigaction act;
+
+      memset(&act, 0, sizeof(act));
+      act.sa_handler = (void (*)(int))(uint64)0x7fff0000ULL;
+      act.sa_mask = 0;
+      act.sa_flags = 0;
+      act.sa_restorer = sigrestorer;
+
+      if (sigaction(SIGUSR1, &act, 0) < 0)
+        exit(2);
+
+      if (kill(getpid(), SIGUSR1) < 0)
+        exit(3);
+
+      exit(0);
+    }
+
+    int status = 0;
+    int waited = wait(&status);
+
+    if (waited == pid && status == -1) {
+      printf(
+        "REG-42 PASS: invalid sa_handler terminated child safely (HD-19)\n");
+    } else {
+      printf("REG-42 FAIL: waited=%d expected=%d status=%d\n", waited, pid,
+             status);
+      exit(1);
+    }
+  }
+
+  // REG-43: HD-20 - Restorer tro vao vung dia chi khong duoc map.
+  {
+    int notify[2];
+    char marker = 0;
+    int pid;
+    int status = 0;
+
+    if (pipe(notify) < 0) {
+      printf("REG-43 FAIL: pipe\n");
+      exit(1);
+    }
+
+    pid = fork();
+
+    if (pid < 0) {
+      close(notify[0]);
+      close(notify[1]);
+      printf("REG-43 FAIL: fork\n");
+      exit(1);
+    }
+
+    if (pid == 0) {
+      struct sigaction act;
+
+      close(notify[0]);
+      reg43_notify_fd = notify[1];
+
+      memset(&act, 0, sizeof(act));
+      act.sa_handler = reg43_restorer_probe;
+      act.sa_mask = 0;
+      act.sa_flags = 0;
+      act.sa_restorer = (void (*)(void))(uint64)0x7fff0000ULL;
+
+      if (sigaction(SIGUSR1, &act, 0) < 0)
+        exit(2);
+
+      if (kill(getpid(), SIGUSR1) < 0)
+        exit(3);
+
+      exit(0);
+    }
+
+    close(notify[1]);
+
+    int n = read(notify[0], &marker, 1);
+    close(notify[0]);
+
+    int waited = wait(&status);
+
+    if (n == 1 && marker == 'H' && waited == pid && status == -1) {
+      printf(
+        "REG-43 PASS: handler ran, invalid sa_restorer terminated child safely (HD-20)\n");
+    } else {
+      printf("REG-43 FAIL: read=%d marker=%c waited=%d expected=%d status=%d\n",
+             n, marker, waited, pid, status);
+      exit(1);
+    }
+  }
+
+  // REG-44: HD-21 - Stress 1000 SIGUSR1 lien tiep.
+  {
+    struct sigaction act_usr1, old_usr1, ignore_act;
+    sigset_t usr1_set, oldmask, runmask;
+    uint64 main_sp_before, main_sp_after;
+    uint64 reg44_saved[11];
+    int regs_pass = 1;
+    int pass = 1;
+    int probe_result;
+
+    printf("REG-44: Testing 1000 consecutive SIGUSR1 signals\n");
+
+    usr1_set = (1U << SIGUSR1);
+
+    // Block signal truoc khi dang ky handler.
+    if (sigprocmask(SIG_BLOCK, &usr1_set, &oldmask) < 0) {
+      printf("REG-44 FAIL: cannot block SIGUSR1\n");
+      exit(1);
+    }
+
+    memset(&act_usr1, 0, sizeof(act_usr1));
+    act_usr1.sa_handler = reg44_handler;
+    act_usr1.sa_mask = 0;
+    act_usr1.sa_flags = 0;
+    act_usr1.sa_restorer = sigrestorer;
+
+    if (sigaction(SIGUSR1, &act_usr1, &old_usr1) < 0) {
+      printf("REG-44 FAIL: sigaction\n");
+      sigprocmask(SIG_SETMASK, &oldmask, 0);
+      exit(1);
+    }
+
+    // Reset cac bien kiem thu.
+    reg44_fired = 0;
+    reg44_depth = 0;
+    reg44_max_depth = 0;
+    reg44_error = 0;
+    reg44_mask_error = 0;
+    reg44_handler_sp_set = 0;
+    reg44_handler_sp = 0;
+    reg44_observed_mask = 0;
+
+    runmask = oldmask & ~usr1_set;
+    reg44_runmask = runmask;
+
+    asm volatile("mv %0, sp" : "=r"(main_sp_before));
+
+    probe_result = reg44_register_probe(reg44_saved);
+
+    asm volatile("mv %0, sp" : "=r"(main_sp_after));
+
+    if (probe_result < 0)
+      pass = 0;
+
+    if (reg44_fired != REG44_ROUNDS)
+      pass = 0;
+
+    if (reg44_depth != 0 || reg44_max_depth != 1)
+      pass = 0;
+
+    if (reg44_error || reg44_mask_error || !reg44_handler_sp_set)
+      pass = 0;
+
+    if (main_sp_before != main_sp_after)
+      pass = 0;
+
+    // Mask truoc khi block lai phai bang runmask.
+    if (reg44_observed_mask != runmask)
+      pass = 0;
+
+    // Kiem tra s1-s11.
+    if (reg44_saved[0] != 0x441 || reg44_saved[1] != 0x442 ||
+        reg44_saved[2] != 0x443 || reg44_saved[3] != 0x444 ||
+        reg44_saved[4] != 0x445 || reg44_saved[5] != 0x446 ||
+        reg44_saved[6] != 0x447 || reg44_saved[7] != 0x448 ||
+        reg44_saved[8] != 0x449 || reg44_saved[9] != 0x44a ||
+        reg44_saved[10] != 0x44b)
+      regs_pass = 0;
+
+    if (!regs_pass)
+      pass = 0;
+
+    // Bo qua signal pending neu co va khoi phuc handler cu.
+    memset(&ignore_act, 0, sizeof(ignore_act));
+    ignore_act.sa_handler = SIG_IGN;
+
+    if (sigaction(SIGUSR1, &ignore_act, 0) < 0)
+      pass = 0;
+
+    if (sigprocmask(SIG_SETMASK, &runmask, 0) < 0)
+      pass = 0;
+
+    if (sigaction(SIGUSR1, &old_usr1, 0) < 0)
+      pass = 0;
+
+    if (sigprocmask(SIG_SETMASK, &oldmask, 0) < 0)
+      pass = 0;
+
+    if (pass) {
+      printf(
+        "REG-44 PASS: 1000 SIGUSR1, no same-signal nesting, handler/main sp, s1-s11 and mask preserved (HD-21)\n");
+    } else {
+      printf(
+        "REG-44 FAIL: fired=%d, depth=%d, max_depth=%d, error=%d, mask_error=%d, handler_sp_set=%d, main_sp=%d, regs=%d, mask=%d\n",
+        reg44_fired, reg44_depth, reg44_max_depth, reg44_error,
+        reg44_mask_error, reg44_handler_sp_set, main_sp_before == main_sp_after,
+        regs_pass, reg44_observed_mask == runmask);
+      exit(1);
+    }
+  }
+
+  // REG-45: HD-09 - Kiem tra bien dia chi sigframe
+  {
+    uint64 process_end;
+    uint64 invalid_sp;
+    int pid;
+    int status;
+
+    printf("REG-45: Testing sigreturn frame boundaries\n");
+
+    // ---------------------------------------------------------
+    // REG-45A: Dia chi sigframe can le 16 byte nhung >= p->sz.
+    // ---------------------------------------------------------
+
+    pid = fork();
+
+    if (pid < 0) {
+      printf("REG-45 FAIL: fork case A\n");
+      exit(1);
+    }
+
+    if (pid == 0) {
+      char *end_ptr = sbrk(0);
+
+      if (end_ptr == SBRK_ERROR)
+        exit(2);
+
+      process_end = (uint64)end_ptr;
+
+      // Lam tron len boi so tiep theo cua 16.
+      // Dia chi ket qua chac chan >= p->sz va can le 16 byte.
+      invalid_sp = (process_end + 15ULL) & ~0xFULL;
+
+      asm volatile("mv t0, sp\n"
+                   "mv sp, %0\n"
+                   "li a7, 24\n"
+                   "ecall\n"
+                   "mv sp, t0\n"
+                   :
+                   : "r"(invalid_sp)
+                   : "t0", "a7", "memory");
+
+      // Chi den day neu kernel khong tu choi frame.
+      exit(0);
+    }
+
+    status = 0;
+
+    if (wait(&status) != pid || status != -1) {
+      printf("REG-45 FAIL: aligned address outside process memory "
+             "(status=%d)\n",
+             status);
+      exit(1);
+    }
+
+    printf("REG-45 PASS: aligned address >= p->sz rejected\n");
+
+    // ---------------------------------------------------------
+    // REG-45B: Frame bat dau trong vung nho nhung vuot p->sz.
+    // ---------------------------------------------------------
+
+    pid = fork();
+
+    if (pid < 0) {
+      printf("REG-45 FAIL: fork case B\n");
+      exit(1);
+    }
+
+    if (pid == 0) {
+      char *end_ptr = sbrk(0);
+
+      if (end_ptr == SBRK_ERROR)
+        exit(2);
+
+      process_end = (uint64)end_ptr;
+
+      if (process_end < 32ULL)
+        exit(2);
+
+      // Lam tron xuong boi so 16 gan nhat nho hon p->sz.
+      // Dia chi nam trong vung nho, nhung frame 296 byte
+      // se vuot qua gioi han p->sz.
+      invalid_sp = (process_end - 1ULL) & ~0xFULL;
+
+      asm volatile("mv t0, sp\n"
+                   "mv sp, %0\n"
+                   "li a7, 24\n"
+                   "ecall\n"
+                   "mv sp, t0\n"
+                   :
+                   : "r"(invalid_sp)
+                   : "t0", "a7", "memory");
+
+      // Chi den day neu kernel chap nhan frame khong hop le.
+      exit(0);
+    }
+
+    status = 0;
+
+    if (wait(&status) != pid || status != -1) {
+      printf("REG-45 FAIL: frame extends beyond p->sz "
+             "(status=%d)\n",
+             status);
+      exit(1);
+    }
+
+    printf("REG-45 PASS: frame extending beyond p->sz rejected\n");
+  }
   printf("===== TEST COMPLETED =====\n");
   exit(0);
 }

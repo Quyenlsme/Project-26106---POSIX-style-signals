@@ -27,7 +27,7 @@ Theo quy định tại `AGENTS.md`, một ca kiểm thử chỉ được đánh 
 
 ## 2. Ma trận Kiểm thử Chi tiết theo Module
 
-### 2.1. Module Delivery & Sending — Phạm Lê Quyền (`DL-01` đến `DL-20`)
+### 2.1. Module Delivery & Sending — Phạm Lê Quyền (`DL-01` đến `DL-22`)
 
 | Mã Test | Tình huống kiểm thử | Thiết lập & Hành động | Kết quả mong đợi | Trạng thái |
 |---|---|---|---|---|
@@ -52,10 +52,12 @@ Theo quy định tại `AGENTS.md`, một ca kiểm thử chỉ được đánh 
 | **DL-18** | Hành vi mặc định của 7 signal | Với từng `SIGHUP`, `SIGINT`, `SIGQUIT`, `SIGUSR1`, `SIGUSR2`, `SIGALRM`, `SIGTERM`: con đặt `SIG_DFL`, bỏ chặn mọi signal, chờ `read()`; cha gửi signal | Cả 7 signal đều kết thúc con với status `-1` (đúng D5) | PASS — `killtest` T17 |
 | **DL-19** | `SIGALRM` từ timer đánh thức tiến trình đang ngủ | Con đặt `alarm(5)` rồi ngủ trong `read()`, `wait()`, `pause(100)` với handler / `SIG_IGN` / đang chặn / `SIG_DFL` | Có handler → syscall trả `-1`, handler chạy 1 lần; `SIG_IGN`/chặn → `read()` không bị ngắt; `SIG_DFL` → con kết thúc `-1` | PASS — `killtest` T18 (`CPUS=1`, `CPUS=4`) |
 | **DL-20** | Stress `alarm` + `kill` đồng thời đa CPU | 4 worker tự re-arm `alarm(1)` đủ 50 lần + 2 killer gửi `SIGUSR1` liên tục vào cả 4 worker | Mỗi worker đếm đủ 50 `SIGALRM`, nhận `SIGUSR1` ≥ 1 lần, không mất wakeup, không treo/panic | PASS — `killtest` T19 (`CPUS=1`, `CPUS=4`) |
+| **DL-21** | `kill` dồn dập khi tiến trình đích `fork`/`exit` liên tục | Tiến trình đích bỏ qua `SIGUSR2`, lặp 300 lần `fork` → con `exit(i & 7)` → `wait` kiểm status; 3 killer liên tục `kill(pid, SIGUSR2)` vào dải 400 pid kể từ pid đích | Mọi `wait()` nhận đúng exit status; 300 vòng xong trong 1000 tick; tiến trình đích thoát bình thường; không panic | PASS — `killtest` T20 (`CPUS=1`, `CPUS=4`) |
+| **DL-22** | Signal qua `exec` (D6) | Ca 1: chặn `SIGUSR1`, đăng ký handler, tự gửi `SIGUSR1` (pending) rồi `exec("killtest exec-helper")`. Ca 2: `SIGUSR2 = SIG_IGN` rồi `exec`, chương trình mới tự gửi `SIGUSR2` | Ca 1: mask vẫn chặn `SIGUSR1` sau `exec`; mở chặn → handler đã về `SIG_DFL` → kết thúc `-1`. Ca 2: `SIG_IGN` được giữ → vẫn sống, thoát `0` | PASS — `killtest` T21 (`CPUS=1`, `CPUS=4`) |
 
 ---
 
-### 2.2. Module Handler & Context — Trần Việt Hưng (`HD-01` đến `HD-18`)
+### 2.2. Module Handler & Context — Trần Việt Hưng (`HD-01` đến `HD-21`)
 
 | Mã Test | Tình huống kiểm thử | Thiết lập & Hành động | Kết quả mong đợi | Trạng thái |
 |---|---|---|---|---|
@@ -67,16 +69,19 @@ Theo quy định tại `AGENTS.md`, một ca kiểm thử chỉ được đánh 
 | **HD-06** | Khôi phục Signal Mask | Trước handler mask = M1; trong handler mask = M2 | Sau `sigreturn()`, mask được khôi phục chính xác về M1 | PASS — `regtest` REG-05 |
 | **HD-07** | Nested Handlers 2 tầng | Handler `SIGUSR1` nhận tiếp `SIGUSR2` | Handler 2 chạy và unwind trước, sau đó Handler 1 hoàn tất | PASS — `regtest` REG-06 |
 | **HD-08** | Chống đệ quy lặp cùng signal | Trong handler `SIGUSR1`, gửi lại chính `SIGUSR1` | Signal mới bị pending do tự động mask, không lồng đệ quy tràn stack | PASS — `regtest` REG-30 |
-| **HD-09** | Xử lý Bad Stack Frame | Gọi `sigreturn()` với con trỏ stack không căn lề hoặc trỏ ra ngoài | Kernel gọi `kexit(-1)` diệt tiến trình an toàn, không panic | PASS — `regtest` REG-31 |
+| **HD-09** | Xử lý Bad Stack Frame và kiểm tra biên Signal Frame | Gọi `sigreturn()` với con trỏ stack không căn lề, địa chỉ căn lề nằm ngoài `p->sz` hoặc frame vượt quá `p->sz` | Kernel gọi `kexit(-1)` diệt tiến trình an toàn, không panic | PASS — `regtest` REG-31, REG-45 |
 | **HD-10** | Căn lề Stack 16-byte | Đọc giá trị thanh ghi `sp` ngay đầu hàm handler | `sp % 16 == 0` tuyệt đối theo RISC-V ABI | PASS — `regtest` REG-32 |
 | **HD-11** | Nested Handlers 3 tầng | Handler `SIGUSR1` gửi tiếp `SIGUSR2`; Handler `SIGUSR2` gửi tiếp `SIGALRM` | Ba handler được thực thi đúng thứ tự lồng nhau; unwind theo LIFO; signal mask được khôi phục chính xác | PASS — `regtest` REG-34 |
 | **HD-12** | User Stack không đủ chỗ chứa Signal Frame | Cố tình đặt `sp` tại vị trí không đủ không gian để kernel ghi `sigframe` | Tiến trình con kết thúc với trạng thái `-1`; kernel không panic | PASS — `regtest` REG-35 |
 | **HD-13** | Burst / Multiple Pending Signals | Chặn `SIGUSR1`, `SIGUSR2`, `SIGALRM`, gửi theo thứ tự ngược rồi bỏ chặn | Cả ba signal được xử lý đúng một lần theo thứ tự số hiệu tăng dần; các thanh ghi `s1-s11` được bảo toàn | PASS — `regtest` REG-36 |
-| **HD-14** | Sa_mask trì hoãn signal khác | Đăng ký handler `SIGUSR1` với `sa_mask` chứa `SIGUSR2`; gửi `SIGUSR2` trong khi handler `SIGUSR1` đang thực thi | `SIGUSR2` bị trì hoãn cho đến khi handler `SIGUSR1` kết thúc; sau đó handler `SIGUSR2` được thực thi | PASS — `regtest` REG-37; CPUS=1, CPUS=4 |
-| **HD-15** | Kiểm tra mask trong handler và khôi phục mask ban đầu | Thiết lập signal mask ban đầu, đăng ký handler và kiểm tra mask trong quá trình handler thực thi | Mask trong handler đúng theo cấu hình `sa_mask` và signal tự động bị chặn; sau `sigreturn`, mask ban đầu được khôi phục chính xác | PASS — `regtest` REG-38; CPUS=1, CPUS=4 |
-| **HD-16** | Re-arm SIGALRM và bảo toàn trạng thái CPU | Đăng ký handler `SIGALRM`, đặt alarm ban đầu; handler tự gọi lại `alarm()` cho đến đủ 5 lần; thực hiện tính toán và kiểm tra `s1-s11` | Handler được gọi đủ 5 lần; kết quả tính toán chính xác; các thanh ghi `s1-s11` được bảo toàn sau các lần xử lý signal | PASS — `regtest` REG-39; CPUS=1, CPUS=4 |
+| **HD-14** | Sa_mask trì hoãn signal khác | Đăng ký handler `SIGUSR1` với `sa_mask` chứa `SIGUSR2`; gửi `SIGUSR2` trong khi handler `SIGUSR1` đang thực thi | `SIGUSR2` bị trì hoãn cho đến khi handler `SIGUSR1` kết thúc; sau đó handler `SIGUSR2` được thực thi | PASS — `regtest` REG-37 (`CPUS=1`, `CPUS=4`) |
+| **HD-15** | Kiểm tra mask trong handler và khôi phục mask ban đầu | Thiết lập signal mask ban đầu, đăng ký handler và kiểm tra mask trong quá trình handler thực thi | Mask trong handler đúng theo cấu hình `sa_mask` và signal tự động bị chặn; sau `sigreturn`, mask ban đầu được khôi phục chính xác | PASS — `regtest` REG-38 (`CPUS=1`, `CPUS=4`) |
+| **HD-16** | Re-arm SIGALRM và bảo toàn trạng thái CPU | Đăng ký handler `SIGALRM`, đặt alarm ban đầu; handler tự gọi lại `alarm()` cho đến đủ 5 lần; thực hiện tính toán và kiểm tra `s1-s11` | Handler được gọi đủ 5 lần; kết quả tính toán chính xác; các thanh ghi `s1-s11` được bảo toàn sau các lần xử lý signal | PASS — `regtest` REG-39 (`CPUS=1`, `CPUS=4`) |
 | **HD-17** | Alarm overrun khi SIGALRM handler đang chạy | Handler gọi `alarm(1)` rồi chạy bận khoảng 3 ticks; lặp 10 lần | SIGALRM hết hạn trong handler được giữ pending do tự block; handler kế tiếp chỉ chạy sau `sigreturn()`, không đệ quy; độ sâu tối đa 1 và `sp` main không đổi | PASS — `regtest` REG-40 (`CPUS=1`, `CPUS=4`) |
 | **HD-18** | SIGALRM lặp xen kẽ SIGUSR1 | SIGALRM re-arm 20 lần; tiến trình con gửi SIGUSR1 liên tục; kiểm tra nested hai chiều | Đủ 20 SIGALRM; nested hai chiều unwind LIFO; `s1-s11`, signal mask và `sp` main được bảo toàn | PASS — `regtest` REG-41 (`CPUS=1`, `CPUS=4`) |
+| **HD-19** | Handler trỏ đến địa chỉ không được ánh xạ | Đăng ký `sa_handler` tại địa chỉ user không được ánh xạ và gửi `SIGUSR1` | Tiến trình kết thúc với status `-1`; kernel không panic | PASS — `regtest` REG-42 (`CPUS=1`, `CPUS=4`) |
+| **HD-20** | Restorer trỏ đến địa chỉ không được ánh xạ | Handler hợp lệ ghi dấu xác nhận; `sa_restorer` trỏ đến địa chỉ user không được ánh xạ | Handler chạy, sau đó tiến trình kết thúc với status `-1`; kernel không panic | PASS — `regtest` REG-43 (`CPUS=1`, `CPUS=4`) |
+| **HD-21** | Stress 1.000 signal liên tiếp và bảo toàn Context | Handler tự gửi lại `SIGUSR1` khi signal hiện tại đang bị block; kiểm tra đủ 1.000 lượt, độ sâu handler, stack pointer, mask và `s1-s11` | Đủ 1.000 lượt; không nested cùng signal; stack, mask và các thanh ghi được bảo toàn | PASS — `regtest` REG-44 (`CPUS=1`, `CPUS=4`) |
 
 ---
 
@@ -114,12 +119,12 @@ Theo quy định tại `AGENTS.md`, một ca kiểm thử chỉ được đánh 
 
 | Mã Test | Tình huống kiểm thử | Thiết lập & Hành động | Kết quả mong đợi | Trạng thái |
 |---|---|---|---|---|
-| **IN-01** | Chu trình đầy đủ | `sigaction` + `sigprocmask` + `alarm` + `sigreturn` | Tất cả hoạt động trơn tru trong một tiến trình | PASS — `sigtest` T5; `regtest` REG-01..41 |
+| **IN-01** | Chu trình đầy đủ | `sigaction` + `sigprocmask` + `alarm` + `sigreturn` | Tất cả hoạt động trơn tru trong một tiến trình | PASS — `sigtest` T5; `regtest` REG-01..45 |
 | **IN-02** | Alarm kích hoạt khi lồng | Đang chạy Handler `SIGUSR1`, timer `SIGALRM` hết hạn | Lồng tầng handler thứ 2 an toàn, unwind đúng thứ tự | PASS — `regtest` REG-34, REG-39, REG-41; `pausetest` PA-06 |
 | **IN-03** | Fork thừa kế Action & Mask | Cha cài đặt handler và mask, sau đó `fork()` | Con nhận tín hiệu và thực thi đúng handler của cha | PASS — `regtest` REG-25, REG-26, REG-27 |
 | **IN-04** | Exec reset Handler về DFL | Đăng ký handler, gọi `exec("ls", ...)` | Binary mới nhận signal sẽ xử lý theo `SIG_DFL` | PASS — `regtest` REG-28 |
 | **RG-01** | Toàn bộ Usertests xv6 | Chạy lệnh `usertests` trên terminal QEMU | Toàn bộ các bài test gốc của xv6 đạt `ALL TESTS PASSED` | PASS — `usertests` đầy đủ đạt `ALL TESTS PASSED` trên cả `CPUS=1` và `CPUS=4` |
-| **RG-02** | Stress Shell & Pipe | Chạy vòng lặp tạo tiến trình con và pipe liên tục | Hệ thống không cạn kiệt tài nguyên proc/stack | PASS — `killtest` T10 (500 vòng), T11 & T19 (stress đa CPU) |
+| **RG-02** | Stress Shell & Pipe | Chạy vòng lặp tạo tiến trình con và pipe liên tục | Hệ thống không cạn kiệt tài nguyên proc/stack | PASS — `killtest` T10 (500 vòng), T11, T19 & T20 (stress đa CPU) |
 
 ---
 

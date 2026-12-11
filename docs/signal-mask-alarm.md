@@ -216,8 +216,8 @@ sequenceDiagram
 
 ## 8. Đặc tả Semantics `pause(n)` tương tác với Signals
 
-### 8.1. Hiện trạng Syscall `pause(int n)` trong xv6-riscv
-Trong baseline xv6-riscv hiện hành, syscall đưa tiến trình vào trạng thái ngủ theo thời gian được định nghĩa là `int pause(int n)` (số hiệu `SYS_pause 13`), thay thế cho hàm `sleep(n)` cũ của xv6.
+### 8.1. Giao diện Syscall `pause(int n)` trong xv6-riscv
+Trong xv6-riscv, syscall đưa tiến trình vào trạng thái ngủ theo thời gian là `int pause(int n)` (số hiệu `SYS_pause 13`).
 - **Vòng lặp chờ:**
   ```c
   while (ticks - ticks0 < n) {
@@ -256,27 +256,27 @@ Trong baseline xv6-riscv hiện hành, syscall đưa tiến trình vào trạng 
 
 ---
 
-## 9. Kiến trúc và Hiện thực Định tuyến Bắt phím `Ctrl-C` $\to$ `SIGINT` (Tuần 4–7)
+## 9. Kiến trúc và Hiện thực Định tuyến Bắt phím `Ctrl-C` $\to$ `SIGINT`
 
 ### 9.1. Luồng Nhận Ký tự từ Bàn phím trên xv6
 ```
 Bàn phím -> UART Phần cứng -> Ngắt UART -> plic_claim() -> uartintr() -> consoleintr(int c)
 ```
 Trong `kernel/console.c`, hàm `consoleintr(c)` tiếp nhận từng ký tự:
-- Đã hỗ trợ: `Ctrl-P` (`procdump`), `Ctrl-U` (xóa dòng), `Ctrl-H` / Delete (xóa ký tự), `Ctrl-D` (EOF).
-- **Đã bổ sung (`case C('C')`):** Khi nhận `0x03`, kernel in `^C\n`, xóa phần ký tự chưa nhấn Enter (`cons.e = cons.w`), không đẩy `0x03` vào `cons.buf`; nếu `fg_pgid > 0` thì gọi `kkill_pgid(fg_pgid, SIGINT)`, còn nếu `fg_pgid == 0` thì in lại dấu nhắc `$ `.
+- Các phím điều khiển mặc định: `Ctrl-P` (`procdump`), `Ctrl-U` (xóa dòng), `Ctrl-H` / Delete (xóa ký tự), `Ctrl-D` (EOF).
+- **Xử lý `Ctrl-C` (`case C('C')`):** Khi nhận `0x03`, kernel in `^C\n`, xóa phần ký tự chưa nhấn Enter (`cons.e = cons.w`), không đẩy `0x03` vào `cons.buf`; nếu `fg_pgid > 0` thì gọi `kkill_pgid(fg_pgid, SIGINT)`, còn nếu `fg_pgid == 0` thì in lại dấu nhắc `$ `.
 
 ### 9.2. Phân tích Các Phương án Xác định Foreground Process
 | Phương án | Cơ chế hoạt động | Ưu điểm | Nhược điểm | Đánh giá |
 |---|---|---|---|---|
-| **PA-1 (Tuần 4–6)** | Thêm biến toàn cục `fg_pid` (dưới `cons.lock`) + syscall `setfg(pid)`. | Đơn giản, can thiệp tối thiểu. | Chỉ ngắt được 1 tiến trình con trực tiếp; pipeline `a \| b` để lại tiến trình con mồ côi. | Nền tảng Tuần 4–6 |
-| **PA-2 tối giản (Đã áp dụng Tuần 7)** | Thêm `int pgid` vào `struct proc` (kế thừa qua `kfork`), nâng `fg_pid` thành `fg_pgid` và mở rộng `setfg(-1)` tách nhóm cho tiến trình nền `&`; `consoleintr` gọi `kkill_pgid(fg_pgid, SIGINT)`. | Hỗ trợ ngắt trọn pipeline `a \| b \| ...`, không mở thêm syscall mới, giữ nguyên khóa `cons.lock -> p->lock`. | Cần đồng bộ thêm `sh.c` (`PIPE` chờ bằng `SIG_IGN`, `BACK` gọi `setfg(-1)`). | **Đã triển khai ở Tuần 7 (`DL-11b`)** |
-| **PA-3** | Quét toàn bộ bảng `proc[]`, gửi `SIGINT` cho mọi tiến trình `pid > 2`. | Không cần sửa `sh.c`. | Giết nhầm cả tiến trình daemon/background (`&`). | Không dùng |
+| **Đơn tiến trình (`fg_pid`)** | Lưu biến `fg_pid` (dưới `cons.lock`) + syscall `setfg(pid)`. | Đơn giản, can thiệp tối thiểu. | Chỉ ngắt được 1 tiến trình con trực tiếp; pipeline `a \| b` để lại tiến trình con mồ côi. | Không chọn |
+| **Nhóm tiến trình nhẹ (`pgid`)** | Lưu `int pgid` trong `struct proc` (kế thừa qua `kfork`), quản lý `fg_pgid` và dùng `setfg(-1)` tách nhóm cho tiến trình nền `&`; `consoleintr` gọi `kkill_pgid(fg_pgid, SIGINT)`. | Ngắt trọn pipeline `a \| b \| ...`, không thêm syscall mới, giữ nguyên thứ tự khóa `cons.lock -> p->lock`. | Cần đồng bộ `sh.c` (`PIPE` chờ bằng `SIG_IGN`, `BACK` gọi `setfg(-1)`). | **Phương án triển khai** |
+| **Gửi toàn bộ bảng `proc[]`** | Quét toàn bộ bảng `proc[]`, gửi `SIGINT` cho mọi tiến trình `pid > 2`. | Không cần sửa `sh.c`. | Giết nhầm tiến trình chạy nền (`&`). | Không chọn |
 
-### 9.3. Hiện thực Nhóm Tiến trình Nhẹ (`pgid` — `DL-11b`)
+### 9.3. Hiện thực Nhóm Tiến trình Nhẹ (`pgid`)
 1. **Trong `kernel/proc.h`, `kernel/proc.c`, `kernel/defs.h`:**
-   - Thêm trường `int pgid` (bảo vệ bởi `p->lock`), khởi tạo `0` trong `allocproc`/`freeproc` và kế thừa `np->pgid = parent_pgid` trong `kfork()`.
-   - Bổ sung `proc_setpgid(pid, pgid)`, `proc_detach_pgid(p)` và `kkill_pgid(pgid, sig)` gửi tín hiệu tới mọi tiến trình đang sống có `p->pgid == pgid`.
+   - Trường `int pgid` (bảo vệ bởi `p->lock`), khởi tạo `0` trong `allocproc`/`freeproc` và kế thừa `np->pgid = parent_pgid` trong `kfork()`.
+   - Các hàm `proc_setpgid(pid, pgid)`, `proc_detach_pgid(p)` và `kkill_pgid(pgid, sig)` gửi tín hiệu tới mọi tiến trình đang sống có `p->pgid == pgid`.
 2. **Trong `kernel/console.c` và `kernel/sysproc.c` (`SYS_setfg = 27`):**
    - `static int fg_pgid = 0;` (bảo vệ bởi `cons.lock`). `console_setfg(pid)` cập nhật `fg_pgid = pid` và nếu `pid > 0` gọi `proc_setpgid(pid, pid)` dưới chiều khóa `cons.lock -> p->lock`.
    - `sys_setfg(-1)` gọi `proc_detach_pgid(myproc())` đặt `p->pgid = 0` mà không đổi `fg_pgid` (dùng cho tiến trình chạy nền `&`).

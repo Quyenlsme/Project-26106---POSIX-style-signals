@@ -2,26 +2,27 @@
 
 * **Dự án:** 26106 — POSIX-style signals trên xv6-riscv
 * **Module:** Signal Core (`kill`, `sig_send`, `sig_deliver`, `sig_interrupted`, `sleep_prepare_intr`)
-* **Người viết:** Phạm Lê Quyền (cập nhật đồng bộ Tuần 5–6)
+* **Người viết:** Phạm Lê Quyền
 * **Phạm vi code:** `kernel/proc.c`, `kernel/proc.h`, `kernel/trap.c`, `kernel/exec.c`, `kernel/console.c`, `kernel/pipe.c`, `kernel/sysproc.c`
 
 ---
 
 ## 1. Ai đọc / ghi trường nào
 
-Mấu chốt của thiết kế: **chỉ `pending_signals`, `killed`, `chan`, `state` và `alarm_deadline` bị CPU khác chạm vào**. Các trường còn lại chỉ do chính tiến trình sở hữu đọc/ghi (trong syscall hoặc trên đường trở về user của chính nó).
+Mấu chốt của thiết kế: **chỉ `pending_signals`, `killed`, `chan`, `state`, `alarm_deadline` và `pgid` bị CPU khác chạm vào**. Các trường còn lại chỉ do chính tiến trình sở hữu đọc/ghi (trong syscall hoặc trên đường trở về user của chính nó).
 
 | Trường trong `struct proc` | Ghi bởi | Đọc bởi | Bị CPU khác truy cập? | Bảo vệ |
 |---|---|---|---|---|
 | `pending_signals` | `sig_send()` (người gửi, CPU bất kỳ); `sig_deliver()` xóa bit (chủ) | `sig_deliver()`, `sig_deliverable_locked()` (chủ) | **Có** | `p->lock` ở mọi chỗ ✅ |
-| `killed` | `kkill()` khi `SIGKILL`, `setkilled()` | `killed()`, `sig_deliverable_locked()`, `sig_deliver()` | **Có** | `p->lock` ở mọi chỗ ✅ |
+| `killed` | `kkill()`/`kkill_pgid()` khi `SIGKILL`, `setkilled()` | `killed()`, `sig_deliverable_locked()`, `sig_deliver()` | **Có** | `p->lock` ở mọi chỗ ✅ |
 | `chan` | `sleep_prepare()`, `sleep_prepare_intr()` (chủ); `wakeup()`, `sig_send()`, `kkill()` xóa về 0 (CPU bất kỳ) | `sleep()`, `wakeup()` | **Có** | `p->lock` ✅ |
 | `state` (SLEEPING → RUNNABLE) | `sig_send()`, `kkill()`, `wakeup()`, scheduler | scheduler, `sleep()` | **Có** | `p->lock` ✅ |
 | `alarm_deadline` | `sys_alarm()`, `kexec()` (chủ); `sig_alarm_check()` (timer trên CPU 0) | `sys_alarm()`, `sig_alarm_check()` | **Có** | `p->lock` ở mọi chỗ ✅ |
+| `pgid` | `proc_setpgid()`, `proc_detach_pgid()`, `kfork()`, `allocproc()`, `freeproc()` | `kkill_pgid()`, `kfork()` | **Có** | `p->lock` ở mọi chỗ ✅ |
 | `blocked_signals` | `sys_sigprocmask()`, `sig_setup_frame()`, `sys_sigreturn()` (đều là chủ) | `sig_deliver()`, `sig_deliverable_locked()`, `kfork()` (đều là chủ) | Không | Không cần khóa — chỉ một luồng thực thi |
 | `sig_actions[]` | `sys_sigaction()`, `kexec()` (chủ) | `sig_deliver()`, `sig_deliverable_locked()`, `kfork()` (chủ) | Không | Không cần khóa |
 
-**Kết luận:** mọi trường bị chia sẻ giữa các CPU đều được ghi/đọc dưới `p->lock`. `blocked_signals` và `sig_actions[]` không có tranh chấp vì một tiến trình chỉ chạy trên một CPU tại một thời điểm và không ai khác chạm vào chúng. Comment trong `kernel/proc.h` đã được tách rõ giữa nhóm private (`blocked_signals`, `sig_actions[]`) và nhóm cần `p->lock` (`pending_signals`, `alarm_deadline`).
+**Kết luận:** mọi trường bị chia sẻ giữa các CPU đều được đọc/ghi dưới `p->lock`. `blocked_signals` và `sig_actions[]` không có tranh chấp vì một tiến trình chỉ chạy trên một CPU tại một thời điểm và không có CPU nào khác truy cập vào chúng. Trong `kernel/proc.h`, nhóm trường private (`blocked_signals`, `sig_actions[]`) được tách rõ khỏi nhóm cần `p->lock` (`pending_signals`, `alarm_deadline`, `pgid`).
 
 ---
 
@@ -63,7 +64,7 @@ Mọi chỗ giữ hai khóa cùng lúc đều theo **cùng một chiều: khóa 
 
 ## 4. Lost wakeup & các rủi ro còn lại
 
-### 4.1. Lost wakeup trong vòng chờ — đã đóng cả hai khe (Tuần 3)
+### 4.1. Chống lost wakeup trong vòng chờ
 
 Bản xv6 này ngủ theo hai bước: `sleep_prepare(chan)` đặt `p->chan`, nhả khóa điều kiện, rồi `sleep()` chỉ ngủ nếu `p->chan != 0`. `wakeup()` báo sự kiện bằng cách xóa `p->chan = 0`. Vòng chờ có signal:
 
@@ -74,30 +75,30 @@ Bản xv6 này ngủ theo hai bước: `sleep_prepare(chan)` đặt `p->chan`, n
 (3) sleep()                       -- ngủ nếu p->chan != 0
 ```
 
-| Khe | Hiện tượng | Cách đóng |
+| Khe | Hiện tượng | Cơ chế xử lý |
 |---|---|---|
-| Signal đến giữa (2) và (3) | Tiến trình đang `RUNNING`, `p->chan` ≠ 0 ⇒ ngủ dù có signal | `sig_send()`/`kkill()` xóa `p->chan = 0` (commit `7d73a0a`) |
-| Signal đến giữa (1) và (2) | `sig_send()` xóa `p->chan` nhưng (2) gán lại ⇒ ngủ dù có signal | `sleep_prepare_intr(chan)`: kiểm tra signal **và** đặt `p->chan` trong **cùng một lần giữ `p->lock`** (Tuần 3) |
+| Signal đến giữa (2) và (3) | Tiến trình đang `RUNNING`, `p->chan` ≠ 0 ⇒ ngủ dù có signal | `sig_send()`/`kkill()` xóa `p->chan = 0` |
+| Signal đến giữa (1) và (2) | `sig_send()` xóa `p->chan` nhưng (2) gán lại ⇒ ngủ dù có signal | `sleep_prepare_intr(chan)`: kiểm tra signal **và** đặt `p->chan` trong **cùng một lần giữ `p->lock`** |
 
-Vì `sig_send()` cũng cần `p->lock`, nó chỉ có thể chạy **trước** bước nguyên tử (bị phát hiện ⇒ không đặt `chan`, vòng lặp trả `-1`) hoặc **sau** (xóa `chan` ⇒ `sleep()` không ngủ). Không còn khe.
+Vì `sig_send()` cũng cần `p->lock`, nó chỉ có thể chạy **trước** bước nguyên tử (bị phát hiện ⇒ không đặt `chan`, vòng lặp trả `-1`) hoặc **sau** (xóa `chan` ⇒ `sleep()` không ngủ). Không còn khe mất đánh thức.
 
 **Kiểm chứng bằng chèn trễ (fault injection)** giữa (1) và (2) trong `piperead`, 300 vòng trên `CPUS=4`:
 
-| Kernel (có chèn trễ) | Mất wakeup |
+| Cấu hình thử nghiệm (có chèn trễ) | Mất wakeup |
 |---|---|
 | Chỉ có `p->chan = 0` | 7 / 300 |
-| + `sleep_prepare_intr()` | 0 / 300 |
+| Có `sleep_prepare_intr()` | 0 / 300 |
 
-### 4.2. Các điểm đồng bộ hóa đã hoàn tất xử lý
-* **`sig_deliver()` đọc `killed`:** Đã đổi từ `if (p->killed)` sang `if (killed(p))` (đọc dưới `p->lock`, `kernel/trap.c`).
-* **`kexec()` hủy `alarm_deadline`:** Đã bọc `acquire(&p->lock); p->alarm_deadline = 0; release(&p->lock);` (`kernel/exec.c`) để tránh data race với `sig_alarm_check()` trên CPU 0.
-* **Comment trong `kernel/proc.h`:** Đã tách rõ nhóm private (`blocked_signals`, `sig_actions[]`) và nhóm bảo vệ bởi `p->lock` (`pending_signals`, `alarm_deadline`).
+### 4.2. Các nguyên tắc đồng bộ hóa bổ sung
+* **`sig_deliver()` kiểm tra `killed`:** Đọc qua `killed(p)` dưới `p->lock` (`kernel/trap.c`).
+* **`kexec()` hủy `alarm_deadline`:** Đặt `p->alarm_deadline = 0` dưới `p->lock` (`kernel/exec.c`) để tránh data race với `sig_alarm_check()` trên CPU 0.
+* **Phân nhóm trường trong `kernel/proc.h`:** Tách riêng nhóm private (`blocked_signals`, `sig_actions[]`) và nhóm bảo vệ bởi `p->lock` (`pending_signals`, `alarm_deadline`, `pgid`).
 
 ---
 
 ## 5. Bằng chứng kiểm thử
 
-`user/killtest.c` — 17 nhóm / 60 kiểm tra (`DL-01` đến `DL-18`, trừ `DL-11` ở `ctrlc_demo`):
+`user/killtest.c` — 21 nhóm / 75 kiểm tra (`DL-01` đến `DL-22`, trừ `DL-11` ở `ctrlc_demo`):
 
 | Test | Nội dung | Mã |
 |---|---|---|
@@ -117,17 +118,19 @@ Vì `sig_send()` cũng cần `p->lock`, nó chỉ có thể chạy **trước** 
 | 17 | Hành vi mặc định (`SIG_DFL`) của cả 7 signal đều kết thúc tiến trình với status `-1` | DL-18 |
 | 18 | `SIGALRM` sinh từ ngắt timer đánh thức đúng `read()`/`wait()`/`pause()` (có handler), không ngắt khi `SIG_IGN`/chặn, kết thúc `-1` khi `SIG_DFL` | DL-19 |
 | 19 | Stress 4 worker re-arm `alarm(1)` × 50 vòng + 2 killer gửi `SIGUSR1` liên tục trên đa CPU: đủ 50 `SIGALRM`, không mất wakeup, không treo | DL-20 |
+| 20 | 3 killer gửi `SIGUSR2` vào dải 400 pid trong khi tiến trình đích `fork`/`exit` 300 lần: `kill()` trúng tiến trình ở mọi trạng thái (đang tạo, đang chạy, `ZOMBIE`, đã giải phóng) mà không panic, mọi `wait()` đúng status | DL-21 |
+| 21 | Signal qua `exec`: mask và pending giữ, handler về `SIG_DFL`, `SIG_IGN` giữ | DL-22 |
 
-| Cấu hình | `killtest` | `sigtest` | `pausetest` | `regtest` | `usertests -q` |
+| Cấu hình | `killtest` | `sigtest` | `pausetest` | `regtest` | `usertests` |
 |---|---|---|---|---|---|
-| `CPUS=1` | 69/69 PASS | ALL PASSED | 12/12 PASS | REG-01..41 PASS | ALL TESTS PASSED |
-| `CPUS=4` | 69/69 PASS | ALL PASSED | 12/12 PASS | REG-01..41 PASS | ALL TESTS PASSED |
+| `CPUS=1` | 75/75 PASS | ALL PASSED | 12/12 PASS | REG-01..45 PASS | ALL TESTS PASSED |
+| `CPUS=4` | 75/75 PASS | ALL PASSED | 12/12 PASS | REG-01..45 PASS | ALL TESTS PASSED |
 
 ---
 
-## 6. Lock order cho Ctrl-C → SIGINT và nhóm tiến trình `pgid` (Tuần 4–7)
+## 6. Lock order cho Ctrl-C → SIGINT và nhóm tiến trình `pgid`
 
-Rà soát từ `feature/ctrlc-sigint` (Tuần 4) và bản nâng cấp `pgid` trên `feature/ctrlc-pgrp-w7` (Tuần 7, Kiên). Đường đi khi người dùng bấm Ctrl-C:
+Đường đi khi người dùng nhấn Ctrl-C:
 
 ```
 UART interrupt → devintr() → uartintr() → consoleintr(0x03)
@@ -160,10 +163,10 @@ Ngoài ra `sys_setfg(-1)` (`proc_detach_pgid`) và `kfork()` chỉ lấy riêng 
 * Tiến trình foreground (kể cả hai đầu pipe) đang chờ trong `consoleread()`, `piperead()`, `pause()`, `wait()`: `sig_send()` xóa `p->chan` và đánh thức; vòng chờ dùng `sleep_prepare_intr()` nên **không mất wakeup** (§4.1) → syscall trả `-1`, `sig_deliver()` giao `SIGINT` (chạy handler hoặc `SIG_DFL` kết thúc).
 * `fg_pgid` trỏ tới nhóm tiến trình đã thoát (giữa lúc con `exit` và lúc shell gọi `setfg(0)`): `kkill_pgid()` bỏ qua `UNUSED`/`ZOMBIE` và trả `-1`, không ảnh hưởng gì.
 
-### 6.4. Các cải tiến đã hoàn thành qua Tuần 5–7
+### 6.4. Đồng bộ hóa tiền cảnh, tiến trình nền và pipeline
 
-* **Tuần 5:** đóng khe trước `setfg(pid)` bằng việc con gọi `setfg(getpid())` ngay sau `fork1()`; in lại dấu nhắc `$ ` khi nhấn Ctrl-C lúc `fg_pgid == 0`.
-* **Tuần 7 (`DL-11b`):** nâng cấp lên nhóm tiến trình tối giản `pgid` (`kfork` kế thừa `pgid`), `sh.c` tách `pgid = 0` cho nhánh `BACK` bằng `setfg(-1)` và đặt `SIG_IGN` ở tiến trình trung gian `PIPE` trước `wait(0); wait(0);` → giải quyết triệt để lỗi tiến trình mồ côi khi bấm `Ctrl-C` trên pipeline `a | b`.
+* **Đóng khe race trước `setfg(pid)`:** Tiến trình con gọi `setfg(getpid())` ngay sau `fork1()` song song với tiến trình cha gọi `setfg(pid)`; khi `fg_pgid == 0`, nhấn Ctrl-C in lại dấu nhắc `$ `.
+* **Nhóm tiến trình nhẹ `pgid` (`DL-11b`):** `kfork()` kế thừa `pgid`; nhánh `BACK` trong `sh.c` gọi `setfg(-1)` đặt `pgid = 0` để cô lập tiến trình nền `&`; tiến trình trung gian `PIPE` đặt `SIGINT = SIG_IGN` trước `wait(0); wait(0);` để đợi cả hai đầu pipeline thoát sạch, không để lại tiến trình con mồ côi.
 
 ### 6.5. Bằng chứng kiểm thử (`./test-xv6.py signals`)
 
@@ -176,11 +179,11 @@ Ngoài ra `sys_setfg(-1)` (`proc_detach_pgid`) và `kfork()` chỉ lấy riêng 
 | Pipeline `ctrlc_demo dfl \| cat` + Ctrl-C → cả 2 đầu pipe kết thúc, không còn tiến trình mồ côi | PASS | PASS |
 | Pipeline `ctrlc_demo \| cat` + Ctrl-C → handler chạy (`stderr`), thoát sạch, không còn mồ côi | PASS | PASS |
 
-Cùng bản kiểm chứng: `killtest` 69/69 PASS (`CPUS=1` và `CPUS=4`), `usertests -q` ALL TESTS PASSED (`CPUS=4`).
+Cùng bản kiểm chứng: `killtest` 75/75 PASS, `regtest` REG-01..45 PASS, `usertests` đầy đủ ALL TESTS PASSED (`CPUS=1` và `CPUS=4`).
 
 ---
 
-## 7. Lock order và chi phí đường Timer Alarm (Tuần 6 — DOC-02)
+## 7. Lock order và chi phí đường Timer Alarm
 
 Đường đi khi ngắt bộ định thời phần cứng xảy ra trên CPU 0 (`kernel/trap.c`):
 
