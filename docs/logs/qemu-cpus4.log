@@ -1,0 +1,760 @@
+riscv64-unknown-elf-gcc -march=rv64gc -g -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -c -o kernel/entry.o kernel/entry.S
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/start.o kernel/start.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/console.o kernel/console.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/printk.o kernel/printk.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/uart.o kernel/uart.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/kalloc.o kernel/kalloc.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/spinlock.o kernel/spinlock.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/string.o kernel/string.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/main.o kernel/main.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/vm.o kernel/vm.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/proc.o kernel/proc.c
+riscv64-unknown-elf-gcc -march=rv64gc -g -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -c -o kernel/swtch.o kernel/swtch.S
+riscv64-unknown-elf-gcc -march=rv64gc -g -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -c -o kernel/trampoline.o kernel/trampoline.S
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/trap.o kernel/trap.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/syscall.o kernel/syscall.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/sysproc.o kernel/sysproc.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/bio.o kernel/bio.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/fs.o kernel/fs.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/log.o kernel/log.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/sleeplock.o kernel/sleeplock.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/file.o kernel/file.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/pipe.o kernel/pipe.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/exec.o kernel/exec.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/sysfile.o kernel/sysfile.c
+riscv64-unknown-elf-gcc -march=rv64gc -g -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -c -o kernel/kernelvec.o kernel/kernelvec.S
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/plic.o kernel/plic.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/virtio_disk.o kernel/virtio_disk.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T kernel/kernel.ld -o kernel/kernel kernel/entry.o kernel/start.o kernel/console.o kernel/printk.o kernel/uart.o kernel/kalloc.o kernel/spinlock.o kernel/string.o kernel/main.o kernel/vm.o kernel/proc.o kernel/swtch.o kernel/trampoline.o kernel/trap.o kernel/syscall.o kernel/sysproc.o kernel/bio.o kernel/fs.o kernel/log.o kernel/sleeplock.o kernel/file.o kernel/pipe.o kernel/exec.o kernel/sysfile.o kernel/kernelvec.o kernel/plic.o kernel/virtio_disk.o 
+riscv64-unknown-elf-ld: warning: kernel/kernel has a LOAD segment with RWX permissions
+riscv64-unknown-elf-objdump -S kernel/kernel > kernel/kernel.asm
+riscv64-unknown-elf-objdump -t kernel/kernel | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > kernel/kernel.sym
+gcc -Wno-unknown-attributes -I. -o mkfs/mkfs mkfs/mkfs.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/ulib.o user/ulib.c
+perl user/usys.pl > user/usys.S
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie -c -o user/usys.o user/usys.S
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/printf.o user/printf.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/umalloc.o user/umalloc.c
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/cat.o user/cat.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_cat user/cat.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_cat > user/cat.asm
+riscv64-unknown-elf-objdump -t user/_cat | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/cat.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/echo.o user/echo.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_echo user/echo.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_echo > user/echo.asm
+riscv64-unknown-elf-objdump -t user/_echo | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/echo.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/forktest.o user/forktest.c
+# forktest has less library code linked in - needs to be small
+# in order to be able to max out the proc table.
+riscv64-unknown-elf-ld -z max-page-size=4096 -N -e main -Ttext 0 -o user/_forktest user/forktest.o user/ulib.o user/usys.o
+riscv64-unknown-elf-ld: warning: user/_forktest has a LOAD segment with RWX permissions
+riscv64-unknown-elf-objdump -S user/_forktest > user/forktest.asm
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/grep.o user/grep.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_grep user/grep.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_grep > user/grep.asm
+riscv64-unknown-elf-objdump -t user/_grep | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/grep.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/init.o user/init.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_init user/init.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_init > user/init.asm
+riscv64-unknown-elf-objdump -t user/_init | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/init.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/kill.o user/kill.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_kill user/kill.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_kill > user/kill.asm
+riscv64-unknown-elf-objdump -t user/_kill | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/kill.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/ln.o user/ln.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_ln user/ln.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_ln > user/ln.asm
+riscv64-unknown-elf-objdump -t user/_ln | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/ln.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/ls.o user/ls.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_ls user/ls.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_ls > user/ls.asm
+riscv64-unknown-elf-objdump -t user/_ls | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/ls.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/mkdir.o user/mkdir.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_mkdir user/mkdir.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_mkdir > user/mkdir.asm
+riscv64-unknown-elf-objdump -t user/_mkdir | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/mkdir.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/rm.o user/rm.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_rm user/rm.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_rm > user/rm.asm
+riscv64-unknown-elf-objdump -t user/_rm | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/rm.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/sh.o user/sh.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_sh user/sh.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_sh > user/sh.asm
+riscv64-unknown-elf-objdump -t user/_sh | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/sh.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/stressfs.o user/stressfs.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_stressfs user/stressfs.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_stressfs > user/stressfs.asm
+riscv64-unknown-elf-objdump -t user/_stressfs | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/stressfs.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/usertests.o user/usertests.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_usertests user/usertests.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_usertests > user/usertests.asm
+riscv64-unknown-elf-objdump -t user/_usertests | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/usertests.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/grind.o user/grind.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_grind user/grind.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_grind > user/grind.asm
+riscv64-unknown-elf-objdump -t user/_grind | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/grind.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/wc.o user/wc.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_wc user/wc.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_wc > user/wc.asm
+riscv64-unknown-elf-objdump -t user/_wc | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/wc.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/zombie.o user/zombie.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_zombie user/zombie.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_zombie > user/zombie.asm
+riscv64-unknown-elf-objdump -t user/_zombie | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/zombie.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/logstress.o user/logstress.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_logstress user/logstress.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_logstress > user/logstress.asm
+riscv64-unknown-elf-objdump -t user/_logstress | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/logstress.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/forphan.o user/forphan.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_forphan user/forphan.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_forphan > user/forphan.asm
+riscv64-unknown-elf-objdump -t user/_forphan | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/forphan.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/dorphan.o user/dorphan.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_dorphan user/dorphan.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_dorphan > user/dorphan.asm
+riscv64-unknown-elf-objdump -t user/_dorphan | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/dorphan.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/sync.o user/sync.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_sync user/sync.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_sync > user/sync.asm
+riscv64-unknown-elf-objdump -t user/_sync | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/sync.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/killtest.o user/killtest.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_killtest user/killtest.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_killtest > user/killtest.asm
+riscv64-unknown-elf-objdump -t user/_killtest | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/killtest.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/sigtest.o user/sigtest.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_sigtest user/sigtest.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_sigtest > user/sigtest.asm
+riscv64-unknown-elf-objdump -t user/_sigtest | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/sigtest.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/pausetest.o user/pausetest.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_pausetest user/pausetest.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_pausetest > user/pausetest.asm
+riscv64-unknown-elf-objdump -t user/_pausetest | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/pausetest.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/alarm_demo.o user/alarm_demo.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_alarm_demo user/alarm_demo.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_alarm_demo > user/alarm_demo.asm
+riscv64-unknown-elf-objdump -t user/_alarm_demo | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/alarm_demo.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/mask_demo.o user/mask_demo.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_mask_demo user/mask_demo.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_mask_demo > user/mask_demo.asm
+riscv64-unknown-elf-objdump -t user/_mask_demo | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/mask_demo.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/regtest.o user/regtest.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_regtest user/regtest.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_regtest > user/regtest.asm
+riscv64-unknown-elf-objdump -t user/_regtest | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/regtest.sym
+riscv64-unknown-elf-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/phamlequyen_20203758/Project-26106---POSIX-style-signals=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-delete-null-pointer-checks -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o user/ctrlc_demo.o user/ctrlc_demo.c
+riscv64-unknown-elf-ld -z max-page-size=4096 -T user/user.ld -o user/_ctrlc_demo user/ctrlc_demo.o user/ulib.o user/usys.o user/printf.o user/umalloc.o
+riscv64-unknown-elf-objdump -S user/_ctrlc_demo > user/ctrlc_demo.asm
+riscv64-unknown-elf-objdump -t user/_ctrlc_demo | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > user/ctrlc_demo.sym
+mkfs/mkfs fs.img README user/_cat user/_echo user/_forktest user/_grep user/_init user/_kill user/_ln user/_ls user/_mkdir user/_rm user/_sh user/_stressfs user/_usertests user/_grind user/_wc user/_zombie user/_logstress user/_forphan user/_dorphan user/_sync user/_killtest user/_sigtest user/_pausetest user/_alarm_demo user/_mask_demo user/_regtest user/_ctrlc_demo
+nmeta 47 (boot, super, log blocks 31, inode blocks 13, bitmap blocks 1) blocks 1953 total 2000
+balloc: first 1435 blocks have been allocated
+balloc: write bitmap block at sector 46
+qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 4 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+xv6 kernel is booting
+
+hart 3 starting
+hart 1 starting
+hart 2 starting
+init: starting sh
+$ killtest
+
+=== KILLTEST - signal core ===
+Test 1: sig khong hop le
+  [PASS] kill(self, 0) == -1
+  [PASS] kill(self, -1) == -1
+  [PASS] kill(self, NSIG) == -1
+  [PASS] kill(self, 1000) == -1
+Test 2: pid khong hop le
+  [PASS] kill(99999, SIGUSR1) == -1
+  [PASS] kill(0, SIGUSR1) == -1
+  [PASS] kill(-5, SIGUSR1) == -1
+Test 3: SIGKILL tien trinh dang chay
+  [PASS] kill(child, SIGKILL) == 0
+  [PASS] wait() tra ve dung pid con
+  [PASS] exit status cua con == -1
+Test 4: SIGKILL tien trinh dang ngu (block tren read)
+  [PASS] kill(child dang ngu, SIGKILL) == 0
+  [PASS] wait() tra ve (con duoc danh thuc)
+  [PASS] exit status cua con == -1
+Test 5: SIGUSR1 (SIG_DFL) ket thuc tien trinh con
+  [PASS] kill(child, SIGUSR1) == 0
+  [PASS] wait() tra ve dung pid con
+  [PASS] exit status cua con == -1 (default action)
+Test 6: SIGTERM danh thuc va ket thuc tien trinh dang ngu
+  [PASS] kill(child dang ngu, SIGTERM) == 0
+  [PASS] wait() tra ve (con duoc danh thuc)
+  [PASS] exit status cua con == -1
+Test 7 (DL-04): gop signal lap lai khi dang bi chan
+  [PASS] sigaction(SIGUSR1, handler) == 0
+  [PASS] gui 5 lan SIGUSR1 cho chinh minh deu tra 0
+  [PASS] handler chua chay khi dang bi chan
+  [PASS] mo chan -> handler chay dung 1 lan
+  [PASS] 5 SIGUSR1 tu tien trinh khac: handler chua chay
+  [PASS] mo chan -> handler chay dung 1 lan
+Test 8 (DL-05): signal so hieu nho duoc giao truoc
+  [PASS] ca hai handler deu chay
+  [PASS] SIGUSR1 (10) duoc giao truoc SIGUSR2 (12)
+Test 9 (DL-09): SIG_IGN khong ket thuc tien trinh
+  [PASS] kill(self, SIGUSR1) khi SIG_IGN: tien trinh van chay tiep
+  [PASS] SIG_IGN: read() van cho va nhan du lieu
+Test 10 (DL-10): signal co handler ngat read() dang cho
+  [PASS] kill(child dang ngu, SIGUSR1) == 0
+  [PASS] read() tra -1, handler chay 1 lan, con song va exit(5)
+  [PASS] 500 vong gui signal luc con vua vao read(): 0 lan mat wakeup
+Test 11: stress da CPU (4 tien trinh x 200 signal)
+  [PASS] moi lenh kill() dong thoi deu tra 0
+  [PASS] nan nhan song sot va thoat binh thuong
+  [PASS] khi con chan: handler chua chay lan nao
+  [PASS] mo chan: SIGUSR1 va SIGUSR2 moi loai chay dung 1 lan
+  [PASS] SIGKILL dong thoi: 4 nan nhan chet (-1), sender thoat binh thuong
+Test 12 (DL-12): signal bi chan khong ngat read() dang cho
+  [PASS] bi chan: read() van cho va nhan du lieu
+Test 13 (DL-14): gui signal toi tien trinh ZOMBIE
+  [PASS] kill(zombie, SIGUSR1) == -1
+  [PASS] wait() van nhan dung exit status 7
+Test 14 (DL-15): SIGKILL khi da chan het signal va dang pause
+  [PASS] SIGKILL khong nam trong mask (kernel khong cho chan)
+  [PASS] cac signal khac da bi chan
+  [PASS] kill(child, SIGKILL) == 0
+  [PASS] con ket thuc voi status -1, khong treo
+Test 15 (DL-16): tu gui signal co handler
+  [PASS] sigaction(SIGUSR1, handler) == 0
+  [PASS] kill(self, SIGUSR1) == 0
+  [PASS] handler da chay xong ngay khi kill() tra ve
+Test 16 (DL-17): signal khong duoc ho tro
+  [PASS] kill(self, 5) == -1
+  [PASS] kill(self, 31) == -1
+  [PASS] sigaction(SIGUSR2, SIG_IGN) == 0
+  [PASS] kill(self, SIGUSR2 bi IGN) == 0
+  [PASS] kill(con dang ngu, 5) == -1
+  [PASS] con khong bi danh thuc nham, read() nhan du lieu binh thuong
+Test 17 (DL-18): hanh vi mac dinh (SIG_DFL) cua 7 signal
+  [PASS] SIGHUP mac dinh: con ket thuc voi -1
+  [PASS] SIGINT mac dinh: con ket thuc voi -1
+  [PASS] SIGQUIT mac dinh: con ket thuc voi -1
+  [PASS] SIGUSR1 mac dinh: con ket thuc voi -1
+  [PASS] SIGUSR2 mac dinh: con ket thuc voi -1
+  [PASS] SIGALRM mac dinh: con ket thuc voi -1
+  [PASS] SIGTERM mac dinh: con ket thuc voi -1
+Test 18 (DL-19): SIGALRM tu timer danh thuc tien trinh dang ngu
+  [PASS] read() dang cho + handler: read tra -1, handler chay 1 lan
+  [PASS] wait() dang cho + handler: wait tra -1, handler chay 1 lan
+  [PASS] pause(100) + handler: pause tra -1 truoc 100 tick
+  [PASS] SIG_IGN: read() khong bi ngat, nhan du lieu binh thuong
+  [PASS] bi chan: read() khong bi ngat; mo chan -> handler chay
+  [PASS] SIG_DFL: SIGALRM ket thuc con voi status -1
+Test 19 (DL-20): stress alarm + kill dong thoi (4 worker, 2 killer)
+  [PASS] moi worker dem du 50 SIGALRM trong gioi han thoi gian
+  [PASS] moi worker nhan duoc SIGUSR1 tu killer
+  [PASS] ca 4 worker ket thuc dung, khong treo
+Test 20 (DL-21): kill don dap khi tien trinh dich fork/exit lien tuc
+  [PASS] moi wait() cua tien trinh dich nhan dung exit status
+  [PASS] khong treo: 300 vong fork/exit xong trong gioi han thoi gian
+  [PASS] tien trinh dich hoan tat va thoat binh thuong (status 5)
+Test 21 (DL-22): signal qua exec (mask, pending, handler, SIG_IGN)
+  [PASS] mask duoc giu qua exec (SIGUSR1 van bi chan)
+  [PASS] pending giu qua exec, handler ve SIG_DFL: mo chan -> ket thuc -1
+  [PASS] SIG_IGN duoc giu qua exec: tu gui SIGUSR2 van song
+=== Ket qua: 75 PASS, 0 FAIL ===
+killtest: ALL PASSED
+$ regtest
+
+===== SIGNAL REGISTER TEST =====
+REG-01 PASS: Signal handler was called
+REG-02 PASS: s1-s11 preserved after signal
+REG-03 PASS: stack pointer restored after sigreturn
+REG-04 PASS: blocked signal delivered after unblock
+REG-05 PASS: signal mask restored after handler
+REG-06 PASS: nested signal handler executed correctly
+REG-07 PASS: SIG_IGN ignored the signal
+REG-08 PASS: SIG_DFL terminated child process
+REG-09 PASS: SIGKILL cannot be blocked
+REG-10 PASS: sigprocmask handles NULL arguments
+REG-11 PASS: sigaction filters unsupported signals
+REG-12 PASS: sigaction rejects invalid signals
+REG-13 PASS: sigaction rejects unsupported flags
+REG-14 PASS: sigaction rejects handler without restorer
+REG-15 PASS: sigaction returns old action
+REG-16 PASS: sigaction rejects invalid act address
+REG-17 PASS: sigaction rejects invalid oldact address
+REG-18 PASS: sigprocmask rejects invalid how
+REG-19 PASS: NULL set does not change signal mask
+REG-20 PASS: SIGKILL cannot be blocked using SIG_SETMASK
+REG-21 PASS: SIG_UNBLOCK only unblocks requested signal
+REG-22 PASS: sigaction updates action and returns old action
+REG-23 PASS: SIG_IGN does not require sa_restorer
+Before unblock: handler_called=0
+Blocked mask before unblock: 5120
+After unblock: handler_called=2
+After getpid: handler_called=2
+Expected handler_called=2
+REG-24 PASS: Multiple pending signals were delivered
+REG-25 PASS: Child inherited signal handler after fork
+REG-26 PASS: Child signal action change did not affect parent
+REG-27 PASS: Pending signal was not inherited after fork
+REG-28 PASS: Signal actions and mask handled correctly after exec
+REG-29 PASS: a0 preserved across sigreturn (HD-04)
+REG-30 PASS: Recursive re-entry prevented, pending delivered after sigreturn (HD-08)
+REG-31 PASS: Bad stack frame killed process safely without panic (HD-09)
+REG-32 PASS: Stack pointer is 16-byte aligned (sp=0xAC50) (HD-10)
+REG-33 PASS: Caller-saved registers t0-t6, a1-a7 preserved across sigreturn (HD-03)
+REG-34 PASS: Three-level nested handlers unwind in LIFO order and restore signal mask (HD-11)
+REG-35 PASS: Insufficient user stack for signal frame terminates child with status -1 (HD-12)
+REG-36 PASS: Burst signals delivered exactly once in increasing order and s1-s11 preserved (HD-13)
+REG-37 PASS: sa_mask deferred SIGUSR2 until SIGUSR1 handler returned (HD-14)
+REG-38 PASS: handler mask correct and original mask restored (HD-15)
+REG-39 PASS: SIGALRM re-armed 5 times, computation and s1-s11 preserved (HD-16)
+REG-40 PASS: 10 alarm overruns stayed pending; no recursive SIGALRM, stack restored (HD-17)
+REG-41 PASS: 20 SIGALRM, cross-nested SIGUSR1, LIFO and s1-s11/mask preserved (HD-18)
+usertrap(): unexpected scause 0xc pid=364
+            sepc=0x7fff0000 stval=0x7fff0000
+REG-42 PASS: invalid sa_handler terminated child safely (HD-19)
+usertrap(): unexpected scause 0xc pid=365
+            sepc=0x7fff0000 stval=0x7fff0000
+REG-43 PASS: handler ran, invalid sa_restorer terminated child safely (HD-20)
+REG-44: Testing 1000 consecutive SIGUSR1 signals
+REG-44 PASS: 1000 SIGUSR1, no same-signal nesting, handler/main sp, s1-s11 and mask preserved (HD-21)
+REG-45: Testing sigreturn frame boundaries
+REG-45 PASS: aligned address >= p->sz rejected
+REG-45 PASS: frame extending beyond p->sz rejected
+===== TEST COMPLETED =====
+$ regtest       sigtest
+
+========================================
+  SIGNAL SYSTEM INTEGRATION TEST
+========================================
+
+=== 1. Test sigprocmask ===
+  [PASS] SIG_BLOCK SIGUSR1 (ret=0, oldmask=0x0)
+  [PASS] Query current mask with set=NULL (mask=0x400)
+  [PASS] Invariant: SIGKILL cannot be blocked (mask=0x400)
+  [PASS] SIG_UNBLOCK SIGUSR1 (ret=0, cur_mask=0x0)
+  [PASS] Invalid how=99 rejected with -1
+  [PASS] MK-07/MK-07b: invalid & page-boundary pointers rejected
+  => sigprocmask tests: ALL PASSED
+
+=== 2. Test alarm ===
+  [PASS] First alarm(10) returned 0
+  [PASS] Replaced alarm(25), remaining ticks returned: 10
+  [PASS] Canceled alarm(0), remaining ticks returned: 25
+  [PASS] Verified clean state after cancel
+  [PASS] Negative ticks rejected with -1
+  [PASS] AL-07: child does not inherit alarm deadline after fork
+  [PASS] AL-08: alarm tick accuracy verified for n=1,5,10,50 (busy & pause)
+  [PASS] AL-09: exec cancels pending alarm
+  [PASS] MK-07b: alarm(-1) and setfg(-2) rejected with -1
+  => alarm tests: ALL PASSED
+
+=== 3. Test sigaction ===
+  [PASS] sigaction(SIGUSR1, SIG_IGN) succeeded
+  [PASS] Invariant: SIGKILL cannot be modified
+  [PASS] Invalid signal numbers rejected
+  [PASS] Registered custom_handler and retrieved oldact correctly
+  [PASS] MK-07b: sigaction pointer bounds and aliasing verified
+  => sigaction tests: ALL PASSED
+
+=== 4. Test kill ===
+  [PASS] Invalid signal numbers rejected
+  [PASS] Non-existent PID rejected
+  => kill tests: ALL PASSED
+
+=== 5. Test Mask -> Pending -> Unmask Delivery ===
+  -> Sending SIGUSR1 to self while BLOCKED...
+  [PASS] Signal remained pending, handler not called yet
+  -> Unblocking SIGUSR1...
+  -> [Handler] Received signal 10 (count=1)
+  [PASS] Pending signal delivered immediately upon unblock!
+  => Mask & Delivery integration: ALL PASSED
+
+========================================
+  ALL TESTS PASSED SUCCESSFULLY!
+========================================
+
+$ pausetest
+
+=== PAUSETEST - pause + signal ===
+PA-01: pause(0)
+  [PASS] pause(0) == 0
+PA-02: alarm(5) ngat pause(1000)
+  [PASS] pause tra ve -1 khi bi signal ngat
+  [PASS] handler SIGALRM chay dung 1 lan
+  [PASS] thuc day som (khong ngu het 1000 ticks)
+PA-03: SIGALRM bi block khong ngat pause
+  [PASS] pause(10) tra ve 0 (signal bi block)
+  [PASS] ngu du 10 ticks
+  [PASS] handler chua chay khi dang block
+  [PASS] handler chay ngay sau unblock
+PA-04: SIG_IGN khong ngat pause
+  [PASS] pause(15) tra ve 0 (signal bi ignore)
+PA-05: kill tu tien trinh khac ngat pause
+  [PASS] pause tra ve -1
+  [PASS] handler SIGUSR1 chay dung 1 lan
+PA-06: pause(0x7fffffff) cho toi khi co signal
+  [PASS] thuc day boi SIGALRM, tra ve -1
+=== Ket qua: 12 PASS, 0 FAIL ===
+pausetest: ALL PASSED
+$ usertests
+usertests starting
+test copyin: OK
+test copyout: OK
+test copyinstr1: OK
+test copyinstr2: OK
+test copyinstr3: OK
+test rwsbrk: OK
+test truncate1: OK
+test truncate2: OK
+test truncate3: OK
+test openiput: OK
+test exitiput: OK
+test iput: OK
+test opentest: OK
+test writetest: OK
+test writebig: OK
+test createtest: OK
+test dirtest: OK
+test exectest: OK
+test pipe1: OK
+test killstatus: OK
+test killzero: OK
+test preempt: kill... wait... OK
+test exitwait: OK
+test reparent: OK
+test twochildren: OK
+test forkfork: OK
+test forkforkfork: OK
+test reparent2: OK
+test mem: OK
+test sharedfd: OK
+test fourfiles: OK
+test createdelete: OK
+test unlinkread: OK
+test linktest: OK
+test concreate: OK
+test linkunlink: OK
+test subdir: OK
+test bigwrite: OK
+test bigfile: OK
+test fourteen: OK
+test rmdot: OK
+test dirfile: OK
+test iref: OK
+test forktest: OK
+test sbrkbasic: OK
+test sbrkmuch: OK
+test kernmem: usertrap(): unexpected scause 0xd pid=6847
+            sepc=0x1b54 stval=0x80000000
+usertrap(): unexpected scause 0xd pid=6848
+            sepc=0x1b54 stval=0x8000c350
+usertrap(): unexpected scause 0xd pid=6849
+            sepc=0x1b54 stval=0x800186a0
+usertrap(): unexpected scause 0xd pid=6850
+            sepc=0x1b54 stval=0x800249f0
+usertrap(): unexpected scause 0xd pid=6851
+            sepc=0x1b54 stval=0x80030d40
+usertrap(): unexpected scause 0xd pid=6852
+            sepc=0x1b54 stval=0x8003d090
+usertrap(): unexpected scause 0xd pid=6853
+            sepc=0x1b54 stval=0x800493e0
+usertrap(): unexpected scause 0xd pid=6854
+            sepc=0x1b54 stval=0x80055730
+usertrap(): unexpected scause 0xd pid=6855
+            sepc=0x1b54 stval=0x80061a80
+usertrap(): unexpected scause 0xd pid=6856
+            sepc=0x1b54 stval=0x8006ddd0
+usertrap(): unexpected scause 0xd pid=6857
+            sepc=0x1b54 stval=0x8007a120
+usertrap(): unexpected scause 0xd pid=6858
+            sepc=0x1b54 stval=0x80086470
+usertrap(): unexpected scause 0xd pid=6859
+            sepc=0x1b54 stval=0x800927c0
+usertrap(): unexpected scause 0xd pid=6860
+            sepc=0x1b54 stval=0x8009eb10
+usertrap(): unexpected scause 0xd pid=6861
+            sepc=0x1b54 stval=0x800aae60
+usertrap(): unexpected scause 0xd pid=6862
+            sepc=0x1b54 stval=0x800b71b0
+usertrap(): unexpected scause 0xd pid=6863
+            sepc=0x1b54 stval=0x800c3500
+usertrap(): unexpected scause 0xd pid=6864
+            sepc=0x1b54 stval=0x800cf850
+usertrap(): unexpected scause 0xd pid=6865
+            sepc=0x1b54 stval=0x800dbba0
+usertrap(): unexpected scause 0xd pid=6866
+            sepc=0x1b54 stval=0x800e7ef0
+usertrap(): unexpected scause 0xd pid=6867
+            sepc=0x1b54 stval=0x800f4240
+usertrap(): unexpected scause 0xd pid=6868
+            sepc=0x1b54 stval=0x80100590
+usertrap(): unexpected scause 0xd pid=6869
+            sepc=0x1b54 stval=0x8010c8e0
+usertrap(): unexpected scause 0xd pid=6870
+            sepc=0x1b54 stval=0x80118c30
+usertrap(): unexpected scause 0xd pid=6871
+            sepc=0x1b54 stval=0x80124f80
+usertrap(): unexpected scause 0xd pid=6872
+            sepc=0x1b54 stval=0x801312d0
+usertrap(): unexpected scause 0xd pid=6873
+            sepc=0x1b54 stval=0x8013d620
+usertrap(): unexpected scause 0xd pid=6874
+            sepc=0x1b54 stval=0x80149970
+usertrap(): unexpected scause 0xd pid=6875
+            sepc=0x1b54 stval=0x80155cc0
+usertrap(): unexpected scause 0xd pid=6876
+            sepc=0x1b54 stval=0x80162010
+usertrap(): unexpected scause 0xd pid=6877
+            sepc=0x1b54 stval=0x8016e360
+usertrap(): unexpected scause 0xd pid=6878
+            sepc=0x1b54 stval=0x8017a6b0
+usertrap(): unexpected scause 0xd pid=6879
+            sepc=0x1b54 stval=0x80186a00
+usertrap(): unexpected scause 0xd pid=6880
+            sepc=0x1b54 stval=0x80192d50
+usertrap(): unexpected scause 0xd pid=6881
+            sepc=0x1b54 stval=0x8019f0a0
+usertrap(): unexpected scause 0xd pid=6882
+            sepc=0x1b54 stval=0x801ab3f0
+usertrap(): unexpected scause 0xd pid=6883
+            sepc=0x1b54 stval=0x801b7740
+usertrap(): unexpected scause 0xd pid=6884
+            sepc=0x1b54 stval=0x801c3a90
+usertrap(): unexpected scause 0xd pid=6885
+            sepc=0x1b54 stval=0x801cfde0
+usertrap(): unexpected scause 0xd pid=6886
+            sepc=0x1b54 stval=0x801dc130
+OK
+test MAXVAplus: usertrap(): unexpected scause 0xf pid=6888
+            sepc=0x1bea stval=0x4000000000
+usertrap(): unexpected scause 0xf pid=6889
+            sepc=0x1bea stval=0x8000000000
+usertrap(): unexpected scause 0xf pid=6890
+            sepc=0x1bea stval=0x10000000000
+usertrap(): unexpected scause 0xf pid=6891
+            sepc=0x1bea stval=0x20000000000
+usertrap(): unexpected scause 0xf pid=6892
+            sepc=0x1bea stval=0x40000000000
+usertrap(): unexpected scause 0xf pid=6893
+            sepc=0x1bea stval=0x80000000000
+usertrap(): unexpected scause 0xf pid=6894
+            sepc=0x1bea stval=0x100000000000
+usertrap(): unexpected scause 0xf pid=6895
+            sepc=0x1bea stval=0x200000000000
+usertrap(): unexpected scause 0xf pid=6896
+            sepc=0x1bea stval=0x400000000000
+usertrap(): unexpected scause 0xf pid=6897
+            sepc=0x1bea stval=0x800000000000
+usertrap(): unexpected scause 0xf pid=6898
+            sepc=0x1bea stval=0x1000000000000
+usertrap(): unexpected scause 0xf pid=6899
+            sepc=0x1bea stval=0x2000000000000
+usertrap(): unexpected scause 0xf pid=6900
+            sepc=0x1bea stval=0x4000000000000
+usertrap(): unexpected scause 0xf pid=6901
+            sepc=0x1bea stval=0x8000000000000
+usertrap(): unexpected scause 0xf pid=6902
+            sepc=0x1bea stval=0x10000000000000
+usertrap(): unexpected scause 0xf pid=6903
+            sepc=0x1bea stval=0x20000000000000
+usertrap(): unexpected scause 0xf pid=6904
+            sepc=0x1bea stval=0x40000000000000
+usertrap(): unexpected scause 0xf pid=6905
+            sepc=0x1bea stval=0x80000000000000
+usertrap(): unexpected scause 0xf pid=6906
+            sepc=0x1bea stval=0x100000000000000
+usertrap(): unexpected scause 0xf pid=6907
+            sepc=0x1bea stval=0x200000000000000
+usertrap(): unexpected scause 0xf pid=6908
+            sepc=0x1bea stval=0x400000000000000
+usertrap(): unexpected scause 0xf pid=6909
+            sepc=0x1bea stval=0x800000000000000
+usertrap(): unexpected scause 0xf pid=6910
+            sepc=0x1bea stval=0x1000000000000000
+usertrap(): unexpected scause 0xf pid=6911
+            sepc=0x1bea stval=0x2000000000000000
+usertrap(): unexpected scause 0xf pid=6912
+            sepc=0x1bea stval=0x4000000000000000
+usertrap(): unexpected scause 0xf pid=6913
+            sepc=0x1bea stval=0x8000000000000000
+OK
+test sbrkfail: OK
+test sbrkarg: OK
+test validatetest: OK
+test bsstest: OK
+test bigargtest: OK
+test argptest: OK
+test stacktest: usertrap(): unexpected scause 0xd pid=6933
+            sepc=0x1c3e stval=0x10ea0
+OK
+test nowrite: usertrap(): unexpected scause 0xf pid=6935
+            sepc=0x1ce8 stval=0x0
+usertrap(): unexpected scause 0xf pid=6936
+            sepc=0x1ce8 stval=0x80000000
+usertrap(): unexpected scause 0xf pid=6937
+            sepc=0x1ce8 stval=0x3fffffe000
+usertrap(): unexpected scause 0xf pid=6938
+            sepc=0x1ce8 stval=0x3ffffff000
+usertrap(): unexpected scause 0xf pid=6939
+            sepc=0x1ce8 stval=0x4000000000
+usertrap(): unexpected scause 0xf pid=6940
+            sepc=0x1ce8 stval=0xffffffffffffffff
+OK
+test pgbug: OK
+test sbrkbugs: usertrap(): unexpected scause 0xc pid=6943
+            sepc=0x581a stval=0x581a
+usertrap(): unexpected scause 0xc pid=6944
+            sepc=0x581a stval=0x581a
+usertrap(): unexpected scause 0xd pid=6945
+            sepc=0x5760 stval=0x11eb8
+OK
+test sbrklast: OK
+test sbrk8000: OK
+test badarg: OK
+test lazy_alloc: OK
+test lazy_unmap: usertrap(): unexpected scause 0xf pid=6951
+            sepc=0x4a62 stval=0x13000
+usertrap(): unexpected scause 0xf pid=6952
+            sepc=0x4a62 stval=0x1013000
+usertrap(): unexpected scause 0xf pid=6953
+            sepc=0x4a62 stval=0x2013000
+usertrap(): unexpected scause 0xf pid=6954
+            sepc=0x4a62 stval=0x3013000
+usertrap(): unexpected scause 0xf pid=6955
+            sepc=0x4a62 stval=0x4013000
+usertrap(): unexpected scause 0xf pid=6956
+            sepc=0x4a62 stval=0x5013000
+usertrap(): unexpected scause 0xf pid=6957
+            sepc=0x4a62 stval=0x6013000
+usertrap(): unexpected scause 0xf pid=6958
+            sepc=0x4a62 stval=0x7013000
+usertrap(): unexpected scause 0xf pid=6959
+            sepc=0x4a62 stval=0x8013000
+usertrap(): unexpected scause 0xf pid=6960
+            sepc=0x4a62 stval=0x9013000
+usertrap(): unexpected scause 0xf pid=6961
+            sepc=0x4a62 stval=0xa013000
+usertrap(): unexpected scause 0xf pid=6962
+            sepc=0x4a62 stval=0xb013000
+usertrap(): unexpected scause 0xf pid=6963
+            sepc=0x4a62 stval=0xc013000
+usertrap(): unexpected scause 0xf pid=6964
+            sepc=0x4a62 stval=0xd013000
+usertrap(): unexpected scause 0xf pid=6965
+            sepc=0x4a62 stval=0xe013000
+usertrap(): unexpected scause 0xf pid=6966
+            sepc=0x4a62 stval=0xf013000
+usertrap(): unexpected scause 0xf pid=6967
+            sepc=0x4a62 stval=0x10013000
+usertrap(): unexpected scause 0xf pid=6968
+            sepc=0x4a62 stval=0x11013000
+usertrap(): unexpected scause 0xf pid=6969
+            sepc=0x4a62 stval=0x12013000
+usertrap(): unexpected scause 0xf pid=6970
+            sepc=0x4a62 stval=0x13013000
+usertrap(): unexpected scause 0xf pid=6971
+            sepc=0x4a62 stval=0x14013000
+usertrap(): unexpected scause 0xf pid=6972
+            sepc=0x4a62 stval=0x15013000
+usertrap(): unexpected scause 0xf pid=6973
+            sepc=0x4a62 stval=0x16013000
+usertrap(): unexpected scause 0xf pid=6974
+            sepc=0x4a62 stval=0x17013000
+usertrap(): unexpected scause 0xf pid=6975
+            sepc=0x4a62 stval=0x18013000
+usertrap(): unexpected scause 0xf pid=6976
+            sepc=0x4a62 stval=0x19013000
+usertrap(): unexpected scause 0xf pid=6977
+            sepc=0x4a62 stval=0x1a013000
+usertrap(): unexpected scause 0xf pid=6978
+            sepc=0x4a62 stval=0x1b013000
+usertrap(): unexpected scause 0xf pid=6979
+            sepc=0x4a62 stval=0x1c013000
+usertrap(): unexpected scause 0xf pid=6980
+            sepc=0x4a62 stval=0x1d013000
+usertrap(): unexpected scause 0xf pid=6981
+            sepc=0x4a62 stval=0x1e013000
+usertrap(): unexpected scause 0xf pid=6982
+            sepc=0x4a62 stval=0x1f013000
+usertrap(): unexpected scause 0xf pid=6983
+            sepc=0x4a62 stval=0x20013000
+usertrap(): unexpected scause 0xf pid=6984
+            sepc=0x4a62 stval=0x21013000
+usertrap(): unexpected scause 0xf pid=6985
+            sepc=0x4a62 stval=0x22013000
+usertrap(): unexpected scause 0xf pid=6986
+            sepc=0x4a62 stval=0x23013000
+usertrap(): unexpected scause 0xf pid=6987
+            sepc=0x4a62 stval=0x24013000
+usertrap(): unexpected scause 0xf pid=6988
+            sepc=0x4a62 stval=0x25013000
+usertrap(): unexpected scause 0xf pid=6989
+            sepc=0x4a62 stval=0x26013000
+usertrap(): unexpected scause 0xf pid=6990
+            sepc=0x4a62 stval=0x27013000
+usertrap(): unexpected scause 0xf pid=6991
+            sepc=0x4a62 stval=0x28013000
+usertrap(): unexpected scause 0xf pid=6992
+            sepc=0x4a62 stval=0x29013000
+usertrap(): unexpected scause 0xf pid=6993
+            sepc=0x4a62 stval=0x2a013000
+usertrap(): unexpected scause 0xf pid=6994
+            sepc=0x4a62 stval=0x2b013000
+usertrap(): unexpected scause 0xf pid=6995
+            sepc=0x4a62 stval=0x2c013000
+usertrap(): unexpected scause 0xf pid=6996
+            sepc=0x4a62 stval=0x2d013000
+usertrap(): unexpected scause 0xf pid=6997
+            sepc=0x4a62 stval=0x2e013000
+usertrap(): unexpected scause 0xf pid=6998
+            sepc=0x4a62 stval=0x2f013000
+usertrap(): unexpected scause 0xf pid=6999
+            sepc=0x4a62 stval=0x30013000
+usertrap(): unexpected scause 0xf pid=7000
+            sepc=0x4a62 stval=0x31013000
+usertrap(): unexpected scause 0xf pid=7001
+            sepc=0x4a62 stval=0x32013000
+usertrap(): unexpected scause 0xf pid=7002
+            sepc=0x4a62 stval=0x33013000
+usertrap(): unexpected scause 0xf pid=7003
+            sepc=0x4a62 stval=0x34013000
+usertrap(): unexpected scause 0xf pid=7004
+            sepc=0x4a62 stval=0x35013000
+usertrap(): unexpected scause 0xf pid=7005
+            sepc=0x4a62 stval=0x36013000
+usertrap(): unexpected scause 0xf pid=7006
+            sepc=0x4a62 stval=0x37013000
+usertrap(): unexpected scause 0xf pid=7007
+            sepc=0x4a62 stval=0x38013000
+usertrap(): unexpected scause 0xf pid=7008
+            sepc=0x4a62 stval=0x39013000
+usertrap(): unexpected scause 0xf pid=7009
+            sepc=0x4a62 stval=0x3a013000
+usertrap(): unexpected scause 0xf pid=7010
+            sepc=0x4a62 stval=0x3b013000
+usertrap(): unexpected scause 0xf pid=7011
+            sepc=0x4a62 stval=0x3c013000
+usertrap(): unexpected scause 0xf pid=7012
+            sepc=0x4a62 stval=0x3d013000
+usertrap(): unexpected scause 0xf pid=7013
+            sepc=0x4a62 stval=0x3e013000
+usertrap(): unexpected scause 0xf pid=7014
+            sepc=0x4a62 stval=0x3f013000
+OK
+test lazy_copy: OK
+test lazy_copyinstr: OK
+test lazy_sbrk: OK
+test partial_write: OK
+test unlinkcwd: OK
+usertests slow tests starting
+test bigdir: OK
+test manywrites: OK
+test badwrite: OK
+test execout: OK
+test diskfull: balloc: out of blocks
+balloc: out of blocks
+OK
+test outofinodes: ialloc: no inodes
+OK
+ALL TESTS PASSED
+$ 
+$ QEMU: Terminated
+
