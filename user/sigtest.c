@@ -117,21 +117,27 @@ test_sigprocmask(void)
   printf("  [PASS] Invalid how=99 rejected with -1\n");
 
   unsigned int before_bad = 0;
+  char *heap_end = sbrk(0);
+  unsigned int *edge_set = (unsigned int *)(heap_end - 2);
   sigprocmask(SIG_BLOCK, 0, &before_bad);
-  if (sigprocmask(SIG_BLOCK, (unsigned int *)0xdeadbeef, 0) != -1) {
-    printf("  [FAIL] MK-07: invalid set pointer accepted\n");
+  if (sigprocmask(SIG_BLOCK, (unsigned int *)0xdeadbeef, 0) != -1 ||
+      sigprocmask(SIG_BLOCK, (unsigned int *)0x7fff0000, 0) != -1 ||
+      sigprocmask(SIG_BLOCK, edge_set, 0) != -1) {
+    printf("  [FAIL] MK-07b: invalid set pointer accepted\n");
     exit(1);
   }
-  if (sigprocmask(SIG_BLOCK, &block_set, (unsigned int *)0xdeadbeef) != -1) {
-    printf("  [FAIL] MK-07: invalid oldset pointer accepted\n");
+  if (sigprocmask(SIG_BLOCK, &block_set, (unsigned int *)0xdeadbeef) != -1 ||
+      sigprocmask(SIG_BLOCK, &block_set, (unsigned int *)0x7fff0000) != -1 ||
+      sigprocmask(SIG_BLOCK, &block_set, edge_set) != -1) {
+    printf("  [FAIL] MK-07b: invalid oldset pointer accepted\n");
     exit(1);
   }
   sigprocmask(SIG_BLOCK, 0, &cur_mask);
   if (cur_mask != before_bad) {
-    printf("  [FAIL] MK-07: mask mutated after failed copyout\n");
+    printf("  [FAIL] MK-07b: mask mutated after failed copyout\n");
     exit(1);
   }
-  printf("  [PASS] MK-07: invalid user pointers rejected\n");
+  printf("  [PASS] MK-07/MK-07b: invalid & page-boundary pointers rejected\n");
 
   printf("  => sigprocmask tests: ALL PASSED\n\n");
 }
@@ -279,6 +285,13 @@ test_alarm(void)
   }
   printf("  [PASS] AL-09: exec cancels pending alarm\n");
 
+  // Kiểm tra tham số âm không hợp lệ cho alarm() và setfg().
+  if (alarm(-1) != -1 || setfg(-2) != -1) {
+    printf("  [FAIL] MK-07b: alarm(-1) or setfg(-2) expected -1\n");
+    exit(1);
+  }
+  printf("  [PASS] MK-07b: alarm(-1) and setfg(-2) rejected with -1\n");
+
   printf("  => alarm tests: ALL PASSED\n\n");
 }
 
@@ -341,6 +354,39 @@ test_sigaction(void)
     exit(1);
   }
   printf("  [PASS] Registered custom_handler and retrieved oldact correctly\n");
+
+  // MK-07b: kiểm tra con trỏ chưa map, vắt biên trang và trùng act == oldact.
+  char *top = sbrk(0);
+  struct sigaction *edge_act = (struct sigaction *)(top - 4);
+  struct sigaction sentinel;
+  memset(&sentinel, 0, sizeof(sentinel));
+  sentinel.sa_flags = 0x5a;
+  if (sigaction(SIGUSR1, (struct sigaction *)0x7fff0000, &sentinel) != -1 ||
+      sigaction(SIGUSR1, edge_act, &sentinel) != -1 ||
+      sentinel.sa_flags != 0x5a) {
+    printf("  [FAIL] MK-07b: invalid act pointer or mutated oldact\n");
+    exit(1);
+  }
+  if (sigaction(SIGUSR1, 0, (struct sigaction *)0x7fff0000) != -1 ||
+      sigaction(SIGUSR1, 0, edge_act) != -1) {
+    printf("  [FAIL] MK-07b: invalid oldact pointer accepted\n");
+    exit(1);
+  }
+  // Gọi sigaction(SIGUSR1, &alias, &alias): đổi sang SIG_IGN rồi đổi lại handler.
+  struct sigaction alias, verify;
+  memset(&alias, 0, sizeof(alias));
+  alias.sa_handler = SIG_IGN;
+  if (sigaction(SIGUSR1, &alias, &alias) != 0 ||
+      alias.sa_handler != custom_handler) {
+    printf("  [FAIL] MK-07b: sigaction aliasing (&alias, &alias) failed\n");
+    exit(1);
+  }
+  if (sigaction(SIGUSR1, 0, &verify) != 0 || verify.sa_handler != SIG_IGN) {
+    printf("  [FAIL] MK-07b: sigaction aliasing did not install new action\n");
+    exit(1);
+  }
+  sigaction(SIGUSR1, &act, 0);
+  printf("  [PASS] MK-07b: sigaction pointer bounds and aliasing verified\n");
 
   printf("  => sigaction tests: ALL PASSED\n\n");
 }

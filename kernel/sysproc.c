@@ -121,6 +121,7 @@ sys_sigaction(void)
   uint64 act_addr;
   uint64 oldact_addr;
   struct proc *p = myproc();
+  struct sigaction newact;
 
   argint(0, &sig);
   argaddr(1, &act_addr);
@@ -130,6 +131,19 @@ sys_sigaction(void)
       !(SUPPORTED_MASK & (1U << sig)))
     return -1;
 
+  // Đọc và kiểm tra cấu hình mới trước khi ghi oldact (an toàn cả khi act == oldact)
+  if (act_addr != 0) {
+    if (copyin(p->pagetable, p->sz, (char *)&newact, act_addr,
+               sizeof(struct sigaction)) < 0)
+      return -1;
+    if (newact.sa_flags != 0)
+      return -1;
+    if (newact.sa_handler != SIG_DFL && newact.sa_handler != SIG_IGN &&
+        newact.sa_restorer == 0)
+      return -1;
+    newact.sa_mask = sig_sanitize(newact.sa_mask);
+  }
+
   // Nếu oldact != NULL, copy cấu hình cũ ra user
   if (oldact_addr != 0) {
     if (copyout(p->pagetable, p->sz, oldact_addr, (char *)&p->sig_actions[sig],
@@ -137,29 +151,9 @@ sys_sigaction(void)
       return -1;
   }
 
-  // Nếu act != NULL, copy cấu hình mới từ user vào kernel
-  if (act_addr != 0) {
-    struct sigaction newact;
-    if (copyin(p->pagetable, p->sz, (char *)&newact, act_addr,
-               sizeof(struct sigaction)) < 0)
-      return -1;
-
-    // Chỉ chấp nhận flags == 0
-    if (newact.sa_flags != 0)
-      return -1;
-
-    // Nếu là handler thật (khác DFL và IGN), bắt buộc phải có sa_restorer
-    if (newact.sa_handler != SIG_DFL && newact.sa_handler != SIG_IGN) {
-      if (newact.sa_restorer == 0)
-        return -1;
-    }
-
-    // Lọc mask bổ sung an toàn qua sig_sanitize
-    newact.sa_mask = sig_sanitize(newact.sa_mask);
-
-    // Cập nhật cấu hình vào bảng của tiến trình (private, không cần p->lock)
+  // Chỉ cập nhật bảng hành vi sau khi copyin và copyout đều thành công
+  if (act_addr != 0)
     p->sig_actions[sig] = newact;
-  }
 
   return 0;
 }
@@ -289,6 +283,11 @@ sys_setfg(void)
   int pid;
 
   argint(0, &pid);
+  if (pid == -1) {
+    // Tách tiến trình chạy nền khỏi nhóm tiền cảnh mà không đổi fg_pgid
+    proc_detach_pgid(myproc());
+    return 0;
+  }
   if (pid < 0)
     return -1;
 

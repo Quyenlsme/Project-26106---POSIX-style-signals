@@ -1,9 +1,10 @@
-// user/killtest.c — Unit test module signal core (T1–T19, mã DL-01..DL-20)
+// user/killtest.c — Unit test module signal core (T1–T21, mã DL-01..DL-22)
 // Dự án 26106 — POSIX-style signals trên xv6-riscv (Phạm Lê Quyền)
 //   - T1–T6  : tham số kill(), SIGKILL, SIG_DFL, đánh thức cơ bản (DL-06..08, DL-10)
 //   - T7–T12 : gộp signal, ưu tiên, SIG_IGN, 500 vòng wakeup, stress SMP, mask (DL-01..05, DL-09..10, DL-12..13)
 //   - T13–T17: ZOMBIE, SIGKILL khi chặn hết, tự gửi, SUPPORTED_MASK, 7 SIG_DFL (DL-14..18)
 //   - T18–T19: SIGALRM từ timer đánh thức read/wait/pause; stress alarm + kill đa CPU (DL-19..20)
+//   - T20–T21: kill storm khi fork/exit; signal pending và SIG_IGN qua exec (DL-21..22)
 
 #include "kernel/signal.h"
 #include "kernel/stat.h"
@@ -916,9 +917,11 @@ test_kill_storm_fork_exit(void)
   for (int k = 0; k < KS_KILLERS; k++) {
     killers[k] = fork();
     if (killers[k] == 0) {
-      for (;;)
+      for (;;) {
         for (int pid = target; pid < target + KS_RANGE; pid++)
           kill(pid, SIGUSR2);
+        pause(1); // nhường CPU trên CPUS=1 để không làm đói tiến trình đích
+      }
     }
   }
 

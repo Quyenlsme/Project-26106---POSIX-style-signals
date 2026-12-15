@@ -187,7 +187,7 @@ sequenceDiagram
 
 ## 7. Ma trận Kiểm thử Module Masking & Alarm
 
-### Bảng Kiểm thử Mặt nạ Tín hiệu (`MK-01` đến `MK-07`)
+### Bảng Kiểm thử Mặt nạ & Biên Tham số (`MK-01` đến `MK-07b`)
 | Mã Test | Tình huống kiểm thử | Hành động & Dữ liệu đầu vào | Kết quả mong đợi |
 |---|---|---|---|
 | **MK-01** | Chặn tín hiệu bằng `SIG_BLOCK` | Đăng ký handler `SIGUSR1`, gọi `sigprocmask(SIG_BLOCK, &set, 0)` | `SIGUSR1` bị chặn, gửi signal không kích hoạt handler |
@@ -196,7 +196,8 @@ sequenceDiagram
 | **MK-04** | Đọc mask cũ qua tham số `oldset` | Gọi `sigprocmask` với `oldset` hợp lệ | Nhận đúng giá trị mask của trạng thái trước đó |
 | **MK-05** | Ngăn chặn việc chặn `SIGKILL` | Cố tình truyền bit `SIGKILL` vào `set` | Bit `SIGKILL` bị `sig_sanitize` loại bỏ, không thể chặn |
 | **MK-06** | Tham số `how` không hợp lệ | Truyền `how = 99` | Syscall trả về `-1`, mask không bị biến đổi |
-| **MK-07** | Con trỏ `set` hoặc `oldset` rác | Truyền địa chỉ bộ nhớ không hợp lệ | Syscall phát hiện lỗi copy và trả về `-1` |
+| **MK-07** | Con trỏ `set` hoặc `oldset` rác | Truyền địa chỉ ngoài `MAXVA` (`0xdeadbeef`) | Syscall phát hiện lỗi copy và trả về `-1`, không sửa mask |
+| **MK-07b** | Biên con trỏ chưa map, vắt trang & aliasing `sigaction` | Truyền `0x7fff0000`, con trỏ vắt biên `sbrk(0)`, `alarm(-1)`, `setfg(-2)`, và `sigaction(SIGUSR1, &a, &a)` | Mọi tham số lỗi trả `-1` không làm bẩn `oldact`/mask; `sigaction(&a, &a)` hoạt động đúng |
 
 ### Bảng Kiểm thử Hẹn giờ Alarm (`AL-01` đến `AL-09`)
 | Mã Test | Tình huống kiểm thử | Hành động & Dữ liệu đầu vào | Kết quả mong đợi |
@@ -215,8 +216,8 @@ sequenceDiagram
 
 ## 8. Đặc tả Semantics `pause(n)` tương tác với Signals
 
-### 8.1. Hiện trạng Syscall `pause(int n)` trong xv6-riscv
-Trong baseline xv6-riscv hiện hành, syscall đưa tiến trình vào trạng thái ngủ theo thời gian được định nghĩa là `int pause(int n)` (số hiệu `SYS_pause 13`), thay thế cho hàm `sleep(n)` cũ của xv6.
+### 8.1. Giao diện Syscall `pause(int n)` trong xv6-riscv
+Trong xv6-riscv, syscall đưa tiến trình vào trạng thái ngủ theo thời gian là `int pause(int n)` (số hiệu `SYS_pause 13`).
 - **Vòng lặp chờ:**
   ```c
   while (ticks - ticks0 < n) {
@@ -255,45 +256,38 @@ Trong baseline xv6-riscv hiện hành, syscall đưa tiến trình vào trạng 
 
 ---
 
-## 9. Kiến trúc và Hiện thực Định tuyến Bắt phím `Ctrl-C` $\to$ `SIGINT` (Tuần 4 — PA-1)
+## 9. Kiến trúc và Hiện thực Định tuyến Bắt phím `Ctrl-C` $\to$ `SIGINT`
 
 ### 9.1. Luồng Nhận Ký tự từ Bàn phím trên xv6
 ```
 Bàn phím -> UART Phần cứng -> Ngắt UART -> plic_claim() -> uartintr() -> consoleintr(int c)
 ```
 Trong `kernel/console.c`, hàm `consoleintr(c)` tiếp nhận từng ký tự:
-- Đã hỗ trợ: `Ctrl-P` (`procdump`), `Ctrl-U` (xóa dòng), `Ctrl-H` / Delete (xóa ký tự), `Ctrl-D` (EOF).
-- **Đã bổ sung (`case C('C')`):** Khi nhận `0x03`, kernel in `^C\n`, xóa phần ký tự chưa nhấn Enter (`cons.e = cons.w`), không đẩy `0x03` vào `cons.buf`; nếu `fg_pid > 0` thì gọi `kkill(fg_pid, SIGINT)`, còn nếu `fg_pid == 0` thì in lại dấu nhắc `$ `.
+- Các phím điều khiển mặc định: `Ctrl-P` (`procdump`), `Ctrl-U` (xóa dòng), `Ctrl-H` / Delete (xóa ký tự), `Ctrl-D` (EOF).
+- **Xử lý `Ctrl-C` (`case C('C')`):** Khi nhận `0x03`, kernel in `^C\n`, xóa phần ký tự chưa nhấn Enter (`cons.e = cons.w`), không đẩy `0x03` vào `cons.buf`; nếu `fg_pgid > 0` thì gọi `kkill_pgid(fg_pgid, SIGINT)`, còn nếu `fg_pgid == 0` thì in lại dấu nhắc `$ `.
 
 ### 9.2. Phân tích Các Phương án Xác định Foreground Process
 | Phương án | Cơ chế hoạt động | Ưu điểm | Nhược điểm | Đánh giá |
 |---|---|---|---|---|
-| **PA-1 (Đề xuất)** | Thêm biến toàn cục `fg_pid` trong kernel (bảo vệ bởi `cons.lock`) + syscall `setfg(int pid)`. Shell `sh.c` gọi `setfg()` cả ở con (`getpid()`) và cha (`pid`) trước `wait(0)`, rồi `setfg(0)` sau khi lệnh xong. | Đơn giản, an toàn, can thiệp tối thiểu vào xv6 kernel. | Chỉ ngắt được 1 tiến trình con trực tiếp, chưa hỗ trợ chuỗi pipeline `a \| b`. | **Khả thi nhất cho đồ án** |
-| **PA-2** | Bổ sung khái niệm Process Group (`p->pgid`) + syscall `setpgid()`. `Ctrl-C` gửi `SIGINT` cho toàn bộ nhóm tiến trình tiền cảnh. | Chuẩn POSIX, hỗ trợ ngắt toàn bộ pipeline. | Phức tạp, phải sửa `allocproc`, `kfork`, vòng đời tiến trình. | Để dành cho giai đoạn Stretch |
-| **PA-3** | Quét toàn bộ bảng `proc[]`, gửi `SIGINT` cho mọi tiến trình `pid > 2`. | Không cần sửa `sh.c`. | Giết nhầm cả tiến trình daemon/background (`&`). | Không dùng |
+| **Đơn tiến trình (`fg_pid`)** | Lưu biến `fg_pid` (dưới `cons.lock`) + syscall `setfg(pid)`. | Đơn giản, can thiệp tối thiểu. | Chỉ ngắt được 1 tiến trình con trực tiếp; pipeline `a \| b` để lại tiến trình con mồ côi. | Không chọn |
+| **Nhóm tiến trình nhẹ (`pgid`)** | Lưu `int pgid` trong `struct proc` (kế thừa qua `kfork`), quản lý `fg_pgid` và dùng `setfg(-1)` tách nhóm cho tiến trình nền `&`; `consoleintr` gọi `kkill_pgid(fg_pgid, SIGINT)`. | Ngắt trọn pipeline `a \| b \| ...`, không thêm syscall mới, giữ nguyên thứ tự khóa `cons.lock -> p->lock`. | Cần đồng bộ `sh.c` (`PIPE` chờ bằng `SIG_IGN`, `BACK` gọi `setfg(-1)`). | **Phương án triển khai** |
+| **Gửi toàn bộ bảng `proc[]`** | Quét toàn bộ bảng `proc[]`, gửi `SIGINT` cho mọi tiến trình `pid > 2`. | Không cần sửa `sh.c`. | Giết nhầm tiến trình chạy nền (`&`). | Không chọn |
 
-### 9.3. Hiện thực Phương án 1 (PA-1)
-1. **Trong `kernel/console.c` và `kernel/defs.h`:**
-   - Thêm `static int fg_pid = 0;` (bảo vệ bởi `cons.lock`) và `void console_setfg(int pid)`.
-   - Nhánh `case C('C'):` trong `consoleintr()`: in `^C\n`, đặt `cons.e = cons.w` để loại bỏ ký tự đang gõ dở; nếu `fg_pid > 0` thì gọi `kkill(fg_pid, SIGINT)`, ngược lại in lại dấu nhắc `$ `.
-2. **Syscall `setfg(int pid)` (`SYS_setfg = 27`):**
-   - Khai báo trong `kernel/syscall.h`, `kernel/syscall.c`, `kernel/sysproc.c` (`sys_setfg` kiểm tra `pid < 0` trả về `-1`), `user/user.h` và `user/usys.pl`.
-3. **Trong `user/sh.c`:**
-   ```c
-   int pid = fork1();
-   if (pid == 0) {
-     setfg(getpid());
-     runcmd(parsecmd(cmd));
-   }
-   setfg(pid);
-   wait(0);
-   setfg(0);
-   ```
-   - Cả con (`setfg(getpid())`) và cha (`setfg(pid)`) cùng đặt `fg_pid` giúp đóng khe thời gian ngay sau `fork1()`.
-   - Lệnh chạy nền (`&`) không bị `Ctrl-C` ngắt nhầm vì child trung gian thoát ngay sau khi fork grandchild.
-   - Giới hạn đã biết theo PA-1: chưa hỗ trợ ngắt trực tiếp các tiến trình cháu trong chuỗi pipeline `a | b`.
+### 9.3. Hiện thực Nhóm Tiến trình Nhẹ (`pgid`)
+1. **Trong `kernel/proc.h`, `kernel/proc.c`, `kernel/defs.h`:**
+   - Trường `int pgid` (bảo vệ bởi `p->lock`), khởi tạo `0` trong `allocproc`/`freeproc` và kế thừa `np->pgid = parent_pgid` trong `kfork()`.
+   - Các hàm `proc_setpgid(pid, pgid)`, `proc_detach_pgid(p)` và `kkill_pgid(pgid, sig)` gửi tín hiệu tới mọi tiến trình đang sống có `p->pgid == pgid`.
+2. **Trong `kernel/console.c` và `kernel/sysproc.c` (`SYS_setfg = 27`):**
+   - `static int fg_pgid = 0;` (bảo vệ bởi `cons.lock`). `console_setfg(pid)` cập nhật `fg_pgid = pid` và nếu `pid > 0` gọi `proc_setpgid(pid, pid)` dưới chiều khóa `cons.lock -> p->lock`.
+   - `sys_setfg(-1)` gọi `proc_detach_pgid(myproc())` đặt `p->pgid = 0` mà không đổi `fg_pgid` (dùng cho tiến trình chạy nền `&`).
+   - `consoleintr()` khi nhận `0x03`: nếu `fg_pgid > 0` gọi `kkill_pgid(fg_pgid, SIGINT)`, ngược lại in lại `$ `.
+3. **Trong `user/sh.c` và `user/ctrlc_demo.c`:**
+   - `main()` kiểm tra `is_background(cmd)`: chỉ gọi `setfg()` cho lệnh tiền cảnh (cả ở con `setfg(getpid())` và cha `setfg(pid)` để đóng khe race).
+   - Nhánh `case BACK:` gọi `setfg(-1)` ở tiến trình con để tách hẳn `pgid = 0` kể cả trong chuỗi `cmd1 & ; cmd2`.
+   - Nhánh `case PIPE:` đặt `SIGINT = SIG_IGN` cho tiến trình trung gian **sau khi đã `fork1()` hai nhánh con** và trước `wait(0); wait(0);` để đợi cả hai đầu pipe thoát sạch rồi mới in dấu nhắc `$ `.
+   - `ctrlc_demo.c` in thông báo `Caught Ctrl+C` trong `on_sigint()` ra `stderr` (`fprintf(2, ...)`) để không bị mất khi `stdout` nối vào pipe đã đóng đầu đọc.
 4. **Quy tắc An toàn và Locking Invariant:**
-   - `consoleintr` thực thi trong ngữ cảnh ngắt thiết bị. Hàm `kkill()` chỉ thao tác trên spinlock (`p->lock`), không gọi `sleep()` hay yield CPU, hoàn toàn an toàn khi gọi từ ngắt.
-   - Handler của user **tuyệt đối không chạy trong interrupt context**: `kkill()` chỉ bật bit pending và đánh thức tiến trình. Handler sẽ được thực thi khi tiến trình tiền cảnh được lập lịch và quay về user qua `prepare_return()`.
-   - Thứ tự khóa tuân thủ: `cons.lock -> p->lock` (nhất quán với `consoleread`).
-5. **Trạng thái kiểm thử (`DL-11`, `AU-03`):** **PASS** trên cả `CPUS=1` và `CPUS=4` cho cả 4 tình huống (tại dấu nhắc shell, `ctrlc_demo` có handler, `ctrlc_demo dfl`, và cô lập tiến trình nền `&`), đã tích hợp kiểm thử tự động trong `./test-xv6.py signals` và GitHub Actions CI.
+   - `kkill_pgid()` chỉ thao tác trên spinlock (`p->lock`), không gọi `sleep()` hay yield CPU, hoàn toàn an toàn trong ngữ cảnh ngắt UART.
+   - Handler của user **tuyệt đối không chạy trong interrupt context**; chỉ được giao ở `prepare_return() -> sig_deliver()`.
+   - Thứ tự khóa duy nhất: **`cons.lock -> p->lock`** ở cả `consoleintr()`, `console_setfg()` và `consoleread()`.
+5. **Trạng thái kiểm thử (`DL-11`, `DL-11b`, `AU-03`, `AU-05`):** **PASS** trên cả `CPUS=1` và `CPUS=4` cho đủ 6 tình huống (tại dấu nhắc shell, `ctrlc_demo` có handler, `ctrlc_demo dfl`, nền `&`, pipeline `ctrlc_demo dfl | cat`, pipeline `ctrlc_demo | cat`, và `bg & ; fg`), đã tích hợp tự động trong `./test-xv6.py signals` và GitHub Actions CI (`CPUS=1` & `CPUS=4`).

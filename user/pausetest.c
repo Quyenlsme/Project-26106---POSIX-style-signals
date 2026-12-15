@@ -1,10 +1,9 @@
 // user/pausetest.c — Kiểm thử semantics pause(n) khi có signal (PA-01..PA-06)
 // Dự án 26106 — POSIX-style signals trên xv6-riscv
-// Người viết: Nguyễn Trung Kiên — Tuần 3
+// Người viết: Nguyễn Trung Kiên
 //
-// pause(n) là syscall có sẵn của xv6 (ngủ n ticks). Sau tuần 2, vòng chờ
-// trong sys_pause() gọi sig_interrupted(), nên pause trả -1 khi có signal
-// deliverable (không bị block, không SIG_IGN).
+// pause(n) đưa tiến trình ngủ n ticks; sys_pause() kiểm tra sig_interrupted()
+// nên trả về -1 khi có signal deliverable (không bị block, không SIG_IGN).
 
 #include "kernel/types.h"
 #include "kernel/signal.h"

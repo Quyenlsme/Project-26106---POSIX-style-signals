@@ -15,7 +15,7 @@
 #define SIGALRM 14
 #define SIGTERM 15
 
-#define NSIG 32 // Tổng số signal tối đa(không dùng bit 0, hợp lệ: 1..31)
+#define NSIG 32 // Tổng số signal tối đa (không dùng bit 0, hợp lệ: 1..31)
 
 // --- Signal mask type ---
 typedef uint32 sigset_t;
@@ -30,7 +30,7 @@ typedef uint32 sigset_t;
 #define SIG_SETMASK 2 // blocked  = set
 
 // --- Mask hằng số ---
-// Signal được dự án hỗ trợ (bật bit cho từng signal ở trên)
+// Bitmask các signal được hỗ trợ
 #define SUPPORTED_MASK                                                         \
   ((1U << SIGHUP) | (1U << SIGINT) | (1U << SIGQUIT) | (1U << SIGKILL) |       \
    (1U << SIGUSR1) | (1U << SIGUSR2) | (1U << SIGALRM) | (1U << SIGTERM))
@@ -42,7 +42,7 @@ typedef uint32 sigset_t;
 struct sigaction {
   void (*sa_handler)(int); // Con trỏ hàm handler, SIG_DFL hoặc SIG_IGN
   sigset_t sa_mask;        // Signal bị chặn bổ sung khi handler đang chạy
-  int sa_flags;            // Cờ cấu hình bổ sung (mặc định 0)
+  int sa_flags;            // Cờ cấu hình (bắt buộc 0)
   void (*sa_restorer)(
     void); // Con trỏ tới hàm gọi sigreturn sau khi handler kết thúc
 };

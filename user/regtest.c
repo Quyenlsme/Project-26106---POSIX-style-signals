@@ -1,7 +1,6 @@
-
-// user/regtest.c — Bộ kiểm thử Signal Handler & Khôi phục Context cho xv6-riscv (REG-01..REG-45)
+// user/regtest.c — Bộ kiểm thử Signal Handler & Khôi phục Context (REG-01..REG-45, HD-01..HD-21)
 // Đề tài 26106 — POSIX-style signals trên xv6-riscv
-// Người viết: Trần Việt Hưng — Mở rộng kiểm thử Signal Handler đến REG-45 (HD-01..HD-21)
+// Người viết: Trần Việt Hưng
 
 #include "kernel/types.h"
 #include "kernel/signal.h"

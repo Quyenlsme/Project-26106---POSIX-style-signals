@@ -42,6 +42,7 @@ Theo quy định tại `AGENTS.md`, một ca kiểm thử chỉ được đánh 
 | **DL-09** | Bỏ qua tín hiệu `SIG_IGN` | Đặt `SIG_IGN` cho `SIGUSR1`, gửi cho chính mình và gửi khi đang chờ `read()` | Tín hiệu bị tiêu thụ, tiến trình không bị ngắt, `read()` vẫn nhận dữ liệu | PASS — `killtest` T9 |
 | **DL-10** | Đánh thức tiến trình SLEEPING | Con chờ trên `read()` pipe, cha gửi `SIGKILL` / `SIGTERM` / `SIGUSR1` (có handler); lặp 500 vòng gửi đúng lúc con vừa vào `read()` | Con được đánh thức; `SIG_DFL` → thoát `-1`; có handler → `read()` trả `-1`, handler chạy, con chạy tiếp; 0 lần mất wakeup | PASS — `killtest` T4, T6, T10 |
 | **DL-11** | Bắt ngắt Ctrl+C | Chương trình chạy lặp vô tận, nhấn Ctrl+C (tại prompt, có handler, `SIG_DFL`, tiến trình nền `&`) | `SIGINT` kích hoạt đúng tiến trình tiền cảnh; shell và tiến trình nền không bị kết thúc nhầm | PASS — `ctrlc_demo` & `./test-xv6.py signals` (`CPUS=1`, `CPUS=4`) |
+| **DL-11b** | Ctrl+C cho pipeline (`pgid`) | Chạy `ctrlc_demo dfl \| cat`, `ctrlc_demo \| cat`, và `ctrlc_demo dfl > bg2.out & ; ctrlc_demo`, rồi nhấn Ctrl+C | Cả hai đầu pipe nhận `SIGINT`, không còn tiến trình mồ côi in `Running...`; tiến trình nền `&` không bị ảnh hưởng | PASS — `./test-xv6.py signals` (`CPUS=1`, `CPUS=4`) |
 | **DL-12** | Signal bị chặn không ngắt syscall | Chặn `SIGUSR2`, tiến trình đang chờ `read()`, gửi `SIGUSR2` rồi ghi dữ liệu vào pipe | `read()` không bị ngắt, vẫn nhận đúng dữ liệu | PASS — `killtest` T12 |
 | **DL-13** | Stress gửi signal đồng thời đa CPU | `CPUS=4`: 4 tiến trình × 200 `kill()` đồng thời vào 1 nạn nhân đang chặn; 4 tiến trình cùng `SIGKILL` 4 nạn nhân | Không mất bit pending (mỗi loại chạy handler đúng 1 lần), không panic / deadlock | PASS — `killtest` T11 |
 | **DL-14** | Gửi signal tới tiến trình ZOMBIE | Con `exit(7)` ngay, cha chưa `wait`, gửi `kill(pid, SIGUSR1)` | `kill()` trả `-1`; `wait()` vẫn nhận đúng status `7` | PASS — `killtest` T13 |
@@ -73,14 +74,14 @@ Theo quy định tại `AGENTS.md`, một ca kiểm thử chỉ được đánh 
 | **HD-11** | Nested Handlers 3 tầng | Handler `SIGUSR1` gửi tiếp `SIGUSR2`; Handler `SIGUSR2` gửi tiếp `SIGALRM` | Ba handler được thực thi đúng thứ tự lồng nhau; unwind theo LIFO; signal mask được khôi phục chính xác | PASS — `regtest` REG-34 |
 | **HD-12** | User Stack không đủ chỗ chứa Signal Frame | Cố tình đặt `sp` tại vị trí không đủ không gian để kernel ghi `sigframe` | Tiến trình con kết thúc với trạng thái `-1`; kernel không panic | PASS — `regtest` REG-35 |
 | **HD-13** | Burst / Multiple Pending Signals | Chặn `SIGUSR1`, `SIGUSR2`, `SIGALRM`, gửi theo thứ tự ngược rồi bỏ chặn | Cả ba signal được xử lý đúng một lần theo thứ tự số hiệu tăng dần; các thanh ghi `s1-s11` được bảo toàn | PASS — `regtest` REG-36 |
-| **HD-14** | Sa_mask trì hoãn signal khác | Đăng ký handler `SIGUSR1` với `sa_mask` chứa `SIGUSR2`; gửi `SIGUSR2` trong khi handler `SIGUSR1` đang thực thi | `SIGUSR2` bị trì hoãn cho đến khi handler `SIGUSR1` kết thúc; sau đó handler `SIGUSR2` được thực thi | PASS — `regtest` REG-37; CPUS=1, CPUS=4 |
-| **HD-15** | Kiểm tra mask trong handler và khôi phục mask ban đầu | Thiết lập signal mask ban đầu, đăng ký handler và kiểm tra mask trong quá trình handler thực thi | Mask trong handler đúng theo cấu hình `sa_mask` và signal tự động bị chặn; sau `sigreturn`, mask ban đầu được khôi phục chính xác | PASS — `regtest` REG-38; CPUS=1, CPUS=4 |
-| **HD-16** | Re-arm SIGALRM và bảo toàn trạng thái CPU | Đăng ký handler `SIGALRM`, đặt alarm ban đầu; handler tự gọi lại `alarm()` cho đến đủ 5 lần; thực hiện tính toán và kiểm tra `s1-s11` | Handler được gọi đủ 5 lần; kết quả tính toán chính xác; các thanh ghi `s1-s11` được bảo toàn sau các lần xử lý signal | PASS — `regtest` REG-39; CPUS=1, CPUS=4 |
+| **HD-14** | Sa_mask trì hoãn signal khác | Đăng ký handler `SIGUSR1` với `sa_mask` chứa `SIGUSR2`; gửi `SIGUSR2` trong khi handler `SIGUSR1` đang thực thi | `SIGUSR2` bị trì hoãn cho đến khi handler `SIGUSR1` kết thúc; sau đó handler `SIGUSR2` được thực thi | PASS — `regtest` REG-37 (`CPUS=1`, `CPUS=4`) |
+| **HD-15** | Kiểm tra mask trong handler và khôi phục mask ban đầu | Thiết lập signal mask ban đầu, đăng ký handler và kiểm tra mask trong quá trình handler thực thi | Mask trong handler đúng theo cấu hình `sa_mask` và signal tự động bị chặn; sau `sigreturn`, mask ban đầu được khôi phục chính xác | PASS — `regtest` REG-38 (`CPUS=1`, `CPUS=4`) |
+| **HD-16** | Re-arm SIGALRM và bảo toàn trạng thái CPU | Đăng ký handler `SIGALRM`, đặt alarm ban đầu; handler tự gọi lại `alarm()` cho đến đủ 5 lần; thực hiện tính toán và kiểm tra `s1-s11` | Handler được gọi đủ 5 lần; kết quả tính toán chính xác; các thanh ghi `s1-s11` được bảo toàn sau các lần xử lý signal | PASS — `regtest` REG-39 (`CPUS=1`, `CPUS=4`) |
 | **HD-17** | Alarm overrun khi SIGALRM handler đang chạy | Handler gọi `alarm(1)` rồi chạy bận khoảng 3 ticks; lặp 10 lần | SIGALRM hết hạn trong handler được giữ pending do tự block; handler kế tiếp chỉ chạy sau `sigreturn()`, không đệ quy; độ sâu tối đa 1 và `sp` main không đổi | PASS — `regtest` REG-40 (`CPUS=1`, `CPUS=4`) |
 | **HD-18** | SIGALRM lặp xen kẽ SIGUSR1 | SIGALRM re-arm 20 lần; tiến trình con gửi SIGUSR1 liên tục; kiểm tra nested hai chiều | Đủ 20 SIGALRM; nested hai chiều unwind LIFO; `s1-s11`, signal mask và `sp` main được bảo toàn | PASS — `regtest` REG-41 (`CPUS=1`, `CPUS=4`) |
-| **HD-19** | Handler trỏ đến địa chỉ không được ánh xạ | Đăng ký `sa_handler` tại địa chỉ user không được ánh xạ và gửi `SIGUSR1` | Tiến trình kết thúc với status `-1`; kernel không panic | PASS — `regtest` REG-42; CPUS=1, CPUS=4 |
-| **HD-20** | Restorer trỏ đến địa chỉ không được ánh xạ | Handler hợp lệ ghi dấu xác nhận; `sa_restorer` trỏ đến địa chỉ user không được ánh xạ | Handler chạy, sau đó tiến trình kết thúc với status `-1`; kernel không panic | PASS — `regtest` REG-43; CPUS=1, CPUS=4 |
-| **HD-21** | Stress 1.000 signal liên tiếp và bảo toàn Context | Handler tự gửi lại `SIGUSR1` khi signal hiện tại đang bị block; kiểm tra đủ 1.000 lượt, độ sâu handler, stack pointer, mask và `s1-s11` | Đủ 1.000 lượt; không nested cùng signal; stack, mask và các thanh ghi được bảo toàn | PASS — `regtest` REG-44; CPUS=1, CPUS=4 |
+| **HD-19** | Handler trỏ đến địa chỉ không được ánh xạ | Đăng ký `sa_handler` tại địa chỉ user không được ánh xạ và gửi `SIGUSR1` | Tiến trình kết thúc với status `-1`; kernel không panic | PASS — `regtest` REG-42 (`CPUS=1`, `CPUS=4`) |
+| **HD-20** | Restorer trỏ đến địa chỉ không được ánh xạ | Handler hợp lệ ghi dấu xác nhận; `sa_restorer` trỏ đến địa chỉ user không được ánh xạ | Handler chạy, sau đó tiến trình kết thúc với status `-1`; kernel không panic | PASS — `regtest` REG-43 (`CPUS=1`, `CPUS=4`) |
+| **HD-21** | Stress 1.000 signal liên tiếp và bảo toàn Context | Handler tự gửi lại `SIGUSR1` khi signal hiện tại đang bị block; kiểm tra đủ 1.000 lượt, độ sâu handler, stack pointer, mask và `s1-s11` | Đủ 1.000 lượt; không nested cùng signal; stack, mask và các thanh ghi được bảo toàn | PASS — `regtest` REG-44 (`CPUS=1`, `CPUS=4`) |
 
 ---
 
@@ -95,6 +96,7 @@ Theo quy định tại `AGENTS.md`, một ca kiểm thử chỉ được đánh 
 | **MK-05** | Ngăn chặn việc chặn `SIGKILL` | Cố tình truyền bit `SIGKILL` vào `set` | Bit `SIGKILL` bị `sig_sanitize` loại bỏ, không thể chặn | PASS — `sigtest` T1.3; `regtest` REG-09, REG-20 |
 | **MK-06** | Tham số `how` không hợp lệ | Truyền `how = 99` | Syscall trả về `-1`, mask không bị biến đổi | PASS — `sigtest` T1.5; `regtest` REG-18 |
 | **MK-07** | Con trỏ `set`/`oldset` rác | Truyền địa chỉ ngoài không gian tiến trình (`0xdeadbeef`) vào `set` và `oldset` | Syscall trả về `-1`, mask không bị biến đổi | PASS — `sigtest` T1.6 (`CPUS=1`, `CPUS=4`) |
+| **MK-07b** | Biên con trỏ chưa map, vắt trang & aliasing `sigaction` | Truyền `0x7fff0000`, con trỏ vắt ngang biên `sbrk(0)` cho `sigprocmask`/`sigaction`; `alarm(-1)`; `sigaction(SIGUSR1, &a, &a)` | Mọi con trỏ lỗi và `alarm(-1)` trả `-1` không làm bẩn `oldact`/mask; `sigaction(&a, &a)` đổi action và trả `oldact` đúng | PASS — `sigtest` (`CPUS=1`, `CPUS=4`) |
 | **AL-01** | Hẹn giờ cơ bản `alarm(n)` | Đặt handler `SIGALRM`, gọi `alarm(5)` | Handler được gọi sau khoảng 5 ticks | PASS — `sigtest` T2.1; `pausetest` PA-02; `alarm_demo` |
 | **AL-02** | Hủy hẹn giờ qua `alarm(0)` | Gọi `alarm(50)`, sau đó gọi `alarm(0)` | Hủy thành công, không có `SIGALRM` nào kích hoạt | PASS — `sigtest` T2.3, T2.4; `alarm_demo` |
 | **AL-03** | Ghi đè hẹn giờ cũ | Gọi `alarm(50)`, sau đó gọi `alarm(10)` | Trả về số tick còn lại của lần trước (~50), deadline mới = 10 | PASS — `sigtest` T2.2 |
@@ -117,16 +119,16 @@ Theo quy định tại `AGENTS.md`, một ca kiểm thử chỉ được đánh 
 
 | Mã Test | Tình huống kiểm thử | Thiết lập & Hành động | Kết quả mong đợi | Trạng thái |
 |---|---|---|---|---|
-| **IN-01** | Chu trình đầy đủ | `sigaction` + `sigprocmask` + `alarm` + `sigreturn` | Tất cả hoạt động trơn tru trong một tiến trình | PASS — `sigtest` T5; `regtest` REG-01..41 |
+| **IN-01** | Chu trình đầy đủ | `sigaction` + `sigprocmask` + `alarm` + `sigreturn` | Tất cả hoạt động trơn tru trong một tiến trình | PASS — `sigtest` T5; `regtest` REG-01..45 |
 | **IN-02** | Alarm kích hoạt khi lồng | Đang chạy Handler `SIGUSR1`, timer `SIGALRM` hết hạn | Lồng tầng handler thứ 2 an toàn, unwind đúng thứ tự | PASS — `regtest` REG-34, REG-39, REG-41; `pausetest` PA-06 |
 | **IN-03** | Fork thừa kế Action & Mask | Cha cài đặt handler và mask, sau đó `fork()` | Con nhận tín hiệu và thực thi đúng handler của cha | PASS — `regtest` REG-25, REG-26, REG-27 |
 | **IN-04** | Exec reset Handler về DFL | Đăng ký handler, gọi `exec("ls", ...)` | Binary mới nhận signal sẽ xử lý theo `SIG_DFL` | PASS — `regtest` REG-28 |
 | **RG-01** | Toàn bộ Usertests xv6 | Chạy lệnh `usertests` trên terminal QEMU | Toàn bộ các bài test gốc của xv6 đạt `ALL TESTS PASSED` | PASS — `usertests` đầy đủ đạt `ALL TESTS PASSED` trên cả `CPUS=1` và `CPUS=4` |
-| **RG-02** | Stress Shell & Pipe | Chạy vòng lặp tạo tiến trình con và pipe liên tục | Hệ thống không cạn kiệt tài nguyên proc/stack | PASS — `killtest` T10 (500 vòng), T11 & T19 (stress đa CPU) |
+| **RG-02** | Stress Shell & Pipe | Chạy vòng lặp tạo tiến trình con và pipe liên tục | Hệ thống không cạn kiệt tài nguyên proc/stack | PASS — `killtest` T10 (500 vòng), T11, T19 & T20 (stress đa CPU) |
 
 ---
 
-### 2.5. Nhóm Tự động hóa Kiểm thử & CI — Nguyễn Trung Kiên (`AU-01` đến `AU-04`)
+### 2.5. Nhóm Tự động hóa Kiểm thử & CI — Nguyễn Trung Kiên (`AU-01` đến `AU-05`)
 
 | Mã Test | Tình huống kiểm thử | Thiết lập & Hành động | Kết quả mong đợi | Trạng thái |
 |---|---|---|---|---|
@@ -134,6 +136,7 @@ Theo quy định tại `AGENTS.md`, một ca kiểm thử chỉ được đánh 
 | **AU-02** | Tự động hóa 2 Demo | Script chạy `alarm_demo` và `mask_demo` | Bắt đúng output `5 alarms` và `after unblock: count=1` | PASS — `./test-xv6.py signals` (`CPUS=1`, `CPUS=4`) |
 | **AU-03** | Tự động hóa DL-11 (Ctrl-C) | Script inject byte `0x03` qua stdin QEMU vào: shell prompt, `ctrlc_demo` (handler), `ctrlc_demo dfl`, và tiến trình chạy nền (`&`) | Shell sống, handler bắt đúng, DFL kết thúc tiến trình, tiến trình nền không bị kết thúc nhầm | PASS — `./test-xv6.py signals` (`CPUS=1`, `CPUS=4`) |
 | **AU-04** | Chặn PASS giả & phát hiện `FAIL`/`panic:` | `QEMU.monitor_since()` chỉ quét output mới và dừng ngay khi gặp `[FAIL]`, `REG-XX FAIL`, `N FAIL` (`N >= 1`) hoặc `panic:` | Một ca `FAIL` cố ý làm `./test-xv6.py signals` trả về mã lỗi khác 0 ngay lập tức | PASS — `./test-xv6.py signals` (`CPUS=1`, `CPUS=4`) |
+| **AU-05** | Tự động hóa Ctrl-C pipeline (`DL-11b`) & CI đa CPU | Inject `0x03` vào `ctrlc_demo dfl \| cat`, `ctrlc_demo \| cat`, và `bg & ; fg`; chạy trên CI ở cả `CPUS=1` và `CPUS=4` | Không còn tiến trình mồ côi sau pipeline; handler in `Caught Ctrl+C`; nền `&` trong danh sách vẫn sống | PASS — `./test-xv6.py signals` (`CPUS=1`, `CPUS=4`) |
 
 ---
 
@@ -146,8 +149,9 @@ Theo quy định tại `AGENTS.md`, một ca kiểm thử chỉ được đánh 
     - Bàn phím gửi ngắt $\to$ Kernel in `^C` và định tuyến `SIGINT` tới tiến trình tiền cảnh.
     - Handler in `[DEMO 1] Caught Ctrl+C (SIGINT)! Cleaning up and exiting...` và tiến trình thoát sạch (`exit(0)`), quay lại dấu nhắc `$ `.
   - Chế độ mặc định (`$ ctrlc_demo dfl`): giữ `SIG_DFL`; nhấn `Ctrl+C` làm tiến trình bị kết thúc ngay, quay lại dấu nhắc `$ `.
-  - Tại dấu nhắc shell (`fg_pid == 0`): nhấn `Ctrl+C` in `^C`, xóa ký tự gõ dở, in lại `$ ` và **không** làm thoát shell.
+  - Tại dấu nhắc shell (`fg_pgid == 0`): nhấn `Ctrl+C` in `^C`, xóa ký tự gõ dở, in lại `$ ` và **không** làm thoát shell.
   - Tiến trình chạy nền (`$ ctrlc_demo dfl > bg.out &`): nhấn `Ctrl+C` không gửi `SIGINT` nhầm vào tiến trình nền, tiến trình nền vẫn tiếp tục chạy.
+  - Pipeline (`$ ctrlc_demo dfl | cat` và `$ ctrlc_demo | cat`): nhấn `Ctrl+C` gửi `SIGINT` tới toàn bộ nhóm tiến trình tiền cảnh (`pgid`), không để lại tiến trình con mồ côi chạy ngầm.
 
 ### Demo 2: Timer `alarm()` chạy tuần hoàn (Periodic Timer)
 - **Chương trình user:** `user/alarm_demo.c`

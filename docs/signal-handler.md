@@ -81,7 +81,7 @@ Chuẩn RISC-V Calling Convention quy định con trỏ ngăn xếp (`sp`) luôn
 struct sigaction {
   void (*sa_handler)(int);     // Con trỏ hàm xử lý, hoặc SIG_DFL, hoặc SIG_IGN
   sigset_t sa_mask;            // Các tín hiệu bị chặn bổ sung trong thời gian handler chạy
-  int sa_flags;                // Cờ điều khiển hành vi (hiện tại bắt buộc bằng 0)
+  int sa_flags;                // Cờ điều khiển hành vi (bắt buộc bằng 0)
   void (*sa_restorer)(void);   // Địa chỉ đoạn mã user thực hiện gọi sigreturn()
 };
 ```
@@ -94,29 +94,31 @@ sys_sigaction():
        - sig == SIGKILL: trả về -1 (chuẩn POSIX nghiêm cấm thay đổi handler của SIGKILL).
        - !(SUPPORTED_MASK & (1U << sig)): trả về -1 (từ chối signal ngoài tập hỗ trợ, nhất quán với kkill).
 
-    2. Đọc cấu hình cũ ra user (nếu oldact_user_addr != 0):
-       - Sao chép p->sig_actions[sig] ra vùng nhớ user qua copyout().
-       - Nếu lỗi bộ nhớ: trả về -1.
-
-    3. Nạp cấu hình mới từ user vào kernel (nếu act_user_addr != 0):
-       - Sao chép từ user vào biến tạm newact qua copyin().
+    2. Nạp và kiểm tra cấu hình mới từ user vào biến tạm newact (nếu act_user_addr != 0):
+       - Sao chép từ user vào biến tạm newact qua copyin(); nếu lỗi trả về -1.
        - Kiểm tra tính toàn vẹn:
            + newact.sa_flags != 0: trả về -1 (từ chối flags không hỗ trợ).
            + Nếu handler là hàm thật (khác SIG_DFL và SIG_IGN) nhưng sa_restorer == 0:
                  trả về -1 (bắt buộc phải có restorer để quay về an toàn).
        - Chuẩn hóa mask bổ sung:
            newact.sa_mask = sig_sanitize(newact.sa_mask);
-       - Ghi đè vào bảng của tiến trình:
-           p->sig_actions[sig] = newact;
 
-    4. Trả về 0 (thành công).
+    3. Ghi cấu hình cũ ra user (nếu oldact_user_addr != 0):
+       - Sao chép p->sig_actions[sig] ra vùng nhớ user qua copyout().
+       - Nếu lỗi bộ nhớ: trả về -1 (không thay đổi p->sig_actions[sig]).
+       *(Đọc newact trước khi ghi oldact bảo đảm an toàn cả khi act == oldact và tránh làm bẩn oldact nếu act không hợp lệ.)*
+
+    4. Cập nhật bảng hành vi (nếu act_user_addr != 0):
+       - p->sig_actions[sig] = newact;
+
+    5. Trả về 0 (thành công).
 ```
 
 ---
 
 ## 4. Dựng Khung Ngăn xếp: Hàm `sig_setup_frame()`
 
-Khi module Delivery của Quyền quyết định kích hoạt một User Handler, hàm `sig_setup_frame()` sẽ được triệu gọi để chuẩn bị ngữ cảnh:
+Khi `sig_deliver()` quyết định kích hoạt một User Handler, hàm `sig_setup_frame()` sẽ được triệu gọi để chuẩn bị ngữ cảnh:
 
 ```c
 int sig_setup_frame(int sig, struct sigaction *act) {
@@ -326,7 +328,7 @@ sigreturn() -> Khôi phục Main Program
 ### 6.3. Giới hạn độ sâu Nested Handlers
 
 - Cơ chế nested handler sử dụng chính User Stack của tiến trình để lưu các `sigframe`.
-- Trong thiết kế hiện tại, mỗi tiến trình có `USERSTACK = 1` (một trang User Stack).
+- Mỗi tiến trình có `USERSTACK = 1` (một trang User Stack).
 - Mỗi lần phát sinh nested handler, kernel cần dành thêm không gian trên User Stack để lưu `sigframe` mới.
 - Do dung lượng User Stack có giới hạn, độ sâu nested handler cũng bị giới hạn bởi không gian stack còn lại.
 - Nếu không đủ không gian để đặt `sigframe`, thao tác dựng signal frame thất bại và tiến trình bị kết thúc với trạng thái `-1`, thay vì làm kernel panic.

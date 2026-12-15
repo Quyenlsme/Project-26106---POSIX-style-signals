@@ -1,6 +1,6 @@
-// user/ctrlc_demo.c — Demo 1 (DL-11): Ctrl+C gửi SIGINT tới foreground process
+// user/ctrlc_demo.c — Demo 1: Ctrl+C gửi SIGINT tới nhóm tiến trình tiền cảnh
 // Dự án 26106 — POSIX-style signals trên xv6-riscv
-// Người viết: Nguyễn Trung Kiên — Tuần 4
+// Người viết: Nguyễn Trung Kiên
 //
 // Cách dùng:
 //   ctrlc_demo      -> đăng ký handler SIGINT, bắt Ctrl+C rồi thoát sạch
@@ -16,7 +16,8 @@ static void
 on_sigint(int sig)
 {
   stop = 1;
-  printf("[DEMO 1] Caught Ctrl+C (SIGINT)! Cleaning up and exiting...\n");
+  // Ghi ra stderr để thông báo không bị mất khi stdout nối vào pipe đã đóng.
+  fprintf(2, "[DEMO 1] Caught Ctrl+C (SIGINT)! Cleaning up and exiting...\n");
 }
 
 int

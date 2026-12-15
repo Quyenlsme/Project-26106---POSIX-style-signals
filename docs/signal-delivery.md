@@ -31,6 +31,7 @@ struct proc {
   // ... các trường gốc của xv6 ...
   
   // Được bảo vệ bởi p->lock:
+  int pgid;                            // Nhóm tiến trình cho định tuyến Ctrl+C (0 = không thuộc nhóm)
   sigset_t pending_signals;            // Bitmask các tín hiệu đang chờ xử lý
   uint64 alarm_deadline;               // Hạn chót timer (ticks)
 
@@ -66,7 +67,7 @@ kkill(pid, sig):
     1. Kiểm tra tham số:
        - pid <= 0: từ chối (xv6 baseline không hỗ trợ process group).
        - sig <= 0 || sig >= NSIG: từ chối số hiệu tín hiệu không hợp lệ.
-       - !(SUPPORTED_MASK & (1U << sig)): từ chối signal không được hỗ trợ (Tuần 5, DL-17).
+       - !(SUPPORTED_MASK & (1U << sig)): từ chối signal không được hỗ trợ (DL-17).
        -> Nếu sai, trả về -1.
 
     2. Duyệt bảng tiến trình proc[]:
@@ -88,7 +89,7 @@ kkill(pid, sig):
 
     3. Nếu duyệt hết bảng không tìm thấy PID hợp lệ: trả về -1.
 ```
-**Vì sao phải từ chối signal không được hỗ trợ (Tuần 5):** trước Tuần 5, `kkill()` chỉ kiểm tra `1 ≤ sig < NSIG`, nên `kill(pid, 5)` hay `kill(pid, 31)` trả `0` dù `sigaction()` từ chối các signal này. Bit pending được bật nhưng `sig_deliver()` lọc bằng `SUPPORTED_MASK` nên không bao giờ được giao, và `sig_send()` còn đánh thức nhầm tiến trình đang ngủ. Kiểm tra `SUPPORTED_MASK` ngay đầu `kkill()` đóng cả hai vấn đề và làm `kill()` nhất quán với `sigaction()`.
+**Lý do lọc `SUPPORTED_MASK` trong `kkill()`:** Nếu chỉ kiểm tra `1 ≤ sig < NSIG`, các số hiệu không được hỗ trợ (như `5` hoặc `31`) sẽ bật bit pending mà `sig_deliver()` không bao giờ giao, đồng thời `sig_send()` đánh thức nhầm tiến trình đang ngủ. Từ chối ngay đầu `kkill()` tránh đánh thức giả và đảm bảo nhất quán với `sigaction()`.
 
 **Điểm kỹ thuật mấu chốt:** Việc đánh thức tiến trình đang `SLEEPING` sang `RUNNABLE` là bắt buộc. Nếu không có bước này, một tiến trình đang gọi `pause()` hoặc chờ I/O sẽ tiếp tục ngủ mãi mãi và không bao giờ thức dậy để nhận tín hiệu.
 
@@ -186,7 +187,7 @@ Thay `killed()` bằng `sig_interrupted()` tại **5 điểm chờ**:
    * Handler → chạy handler, sau `sigreturn()` chương trình tiếp tục với giá trị trả về `-1` của syscall.
 3. Signal **đang bị chặn** hoặc **bị `SIG_IGN`** không làm `sig_interrupted()` trả 1 ⇒ syscall tiếp tục chờ bình thường (DL-09, DL-12).
 
-### 5.4. Race "lost wakeup" với `sleep_prepare()` / `sleep()` (Tuần 3)
+### 5.4. Chống race "lost wakeup" với `sleep_prepare()` / `sleep()`
 
 Bản xv6 này không dùng `sleep(chan, lk)` cổ điển mà tách làm hai bước:
 
@@ -210,10 +211,10 @@ while (chưa có dữ liệu) {
 
 Có **hai khe** mà signal đến sẽ bị mất (tiến trình ngủ dù signal đang chờ):
 
-| Signal đến lúc | Vấn đề | Cách sửa | Ai sửa |
-|---|---|---|---|
-| Giữa (2) và (3) | Tiến trình đang `RUNNING` nên `sig_send()` không đổi state; `p->chan` vẫn ≠ 0 ⇒ (3) ngủ luôn | `sig_send()` và nhánh `SIGKILL` của `kkill()` xóa **`p->chan = 0`** giống `wakeup()` ⇒ (3) không ngủ, vòng lặp quay lại (1) | Commit `7d73a0a` |
-| Giữa (1) và (2) | `sig_send()` xóa `p->chan` nhưng ngay sau đó (2) **gán lại** `p->chan` ≠ 0 ⇒ (3) ngủ luôn | Gộp (1) và (2) làm **một bước nguyên tử** dưới cùng một lần giữ `p->lock`: hàm mới `sleep_prepare_intr(chan)` — nếu đã có signal cần giao thì **không** đặt `p->chan` và trả 1 | Tuần 3 — Quyền |
+| Thời điểm signal đến | Vấn đề | Cơ chế xử lý |
+|---|---|---|
+| Giữa (2) và (3) | Tiến trình đang `RUNNING` nên `sig_send()` không đổi state; `p->chan` vẫn ≠ 0 ⇒ (3) ngủ luôn | `sig_send()` và nhánh `SIGKILL` của `kkill()` xóa **`p->chan = 0`** giống `wakeup()` ⇒ (3) không ngủ, vòng lặp quay lại (1) |
+| Giữa (1) và (2) | `sig_send()` xóa `p->chan` nhưng ngay sau đó (2) **gán lại** `p->chan` ≠ 0 ⇒ (3) ngủ luôn | Gộp (1) và (2) thành **một bước nguyên tử** dưới cùng một lần giữ `p->lock` qua `sleep_prepare_intr(chan)` — nếu đã có signal cần giao thì **không** đặt `p->chan` và trả 1 |
 
 ```c
 // kernel/proc.c
@@ -238,10 +239,10 @@ Vì `sig_send()` cũng chạy dưới `p->lock`, mọi signal hoặc đến **tr
 
 **Kiểm chứng (fault injection):** chèn tạm vòng trễ giữa (1) và (2) trong `piperead` để mở rộng khe, chạy 300 vòng "con vừa vào `read()` thì cha gửi `SIGUSR1`" trên `CPUS=4`:
 
-| Phiên bản kernel (có chèn trễ) | Số lần mất wakeup / 300 |
+| Cấu hình thử nghiệm (có chèn trễ) | Số lần mất wakeup / 300 |
 |---|---|
-| `main@9880d92` (đã có `p->chan = 0`) | **7** |
-| + `sleep_prepare_intr()` | **0** |
+| Chỉ có `p->chan = 0` | **7** |
+| Có `sleep_prepare_intr()` | **0** |
 
 Bản chính thức (không chèn trễ) được kiểm tra bằng `killtest` Test 10: 500 vòng, 0 lần mất wakeup.
 
@@ -252,14 +253,12 @@ Mọi điểm gọi đều theo chiều **khóa điều kiện → `p->lock`**, 
 
 ## 6. Tương tác với Phím Ctrl+C từ Bàn phím Console
 
-> Phần hiện thực luồng `Ctrl-C → SIGINT` và quản lý `fg_pid` do Nguyễn Trung Kiên phụ trách từ tuần 4. Module Delivery chỉ cung cấp `kkill(pid, SIGINT)` và cơ chế ngắt `consoleread` qua `sig_interrupted()`.
+> Luồng `Ctrl-C → SIGINT` và quản lý nhóm tiền cảnh `fg_pgid` thuộc module Masking/Console (`docs/signal-mask-alarm.md` §9). Module Delivery cung cấp `kkill_pgid(pgid, SIGINT)`, `sig_send()` và cơ chế ngắt `consoleread()` qua `sig_interrupted()` / `sleep_prepare_intr()`.
 
-
-Nhằm hiện thực hóa kịch bản người dùng nhấn `Ctrl+C` để ngắt chương trình đang chạy trong console:
-1. Khi bàn phím gửi ký tự `0x03` (`ETX` - End of Text), hàm `consoleintr()` trong `kernel/console.c` nhận diện được sự kiện này.
-2. Kernel tìm kiếm tiến trình đang chạy ở tiền cảnh (foreground process) gắn liền với console.
-3. Kernel gọi `kkill(target_pid, SIGINT)` để gửi tín hiệu ngắt.
-4. Nếu tiến trình đã đăng ký handler cho `SIGINT`, hàm xử lý sẽ được gọi; nếu chưa đăng ký (`SIG_DFL`), tiến trình sẽ dừng lại sạch sẽ qua `kexit(-1)`.
+Khi người dùng nhấn `Ctrl+C` trên console:
+1. Bàn phím gửi ký tự `0x03` (`ETX`), hàm `consoleintr()` trong `kernel/console.c` nhận diện sự kiện này dưới `cons.lock`.
+2. Nếu có nhóm tiến trình tiền cảnh (`fg_pgid > 0`), kernel gọi `kkill_pgid(fg_pgid, SIGINT)` để gửi tín hiệu ngắt tới toàn bộ tiến trình đang sống trong nhóm đó (theo thứ tự khóa `cons.lock → p->lock`).
+3. Nếu tiến trình đã đăng ký handler cho `SIGINT`, hàm xử lý chạy khi quay về user mode; nếu giữ `SIG_DFL`, tiến trình dừng sạch qua `kexit(-1)`.
 
 ---
 
@@ -317,7 +316,7 @@ Toàn bộ ca kiểm thử nằm trong `user/killtest.c` (chạy: `$ killtest` t
 | **DL-08** | Hành vi mặc định `SIG_DFL` | Không đặt handler, gửi `SIGUSR1` / `SIGTERM` | Tiến trình kết thúc ngay lập tức với exit code -1 | T5, T6 |
 | **DL-09** | Hành vi bỏ qua `SIG_IGN` | Đặt `SIG_IGN` cho `SIGUSR1`, gửi khi đang chờ `read()` | Tín hiệu bị tiêu thụ, `read()` không bị ngắt, tiến trình chạy tiếp | T9 |
 | **DL-10** | Đánh thức tiến trình SLEEPING | Con chờ trên `read()` pipe; cha gửi `SIGKILL` / `SIGTERM` / `SIGUSR1` có handler; lặp 500 vòng gửi đúng lúc con vừa vào `read()` | Con được đánh thức; `SIG_DFL` → thoát `-1`; có handler → `read()` trả `-1`, handler chạy, con chạy tiếp; **0 lần mất wakeup** | T4, T6, T10 |
-| **DL-11** | Bắt ngắt Ctrl+C | Chương trình chạy lặp vô tận, nhấn Ctrl+C | `SIGINT` kích hoạt handler thành công | `ctrlc_demo` (Kiên, Tuần 4)|
+| **DL-11** | Bắt ngắt Ctrl+C | Chương trình chạy lặp vô tận, nhấn Ctrl+C | `SIGINT` kích hoạt handler thành công | `ctrlc_demo` |
 | **DL-12** | Signal bị chặn không ngắt syscall | Chặn `SIGUSR2`, đang chờ `read()`, gửi `SIGUSR2` rồi ghi dữ liệu | `read()` vẫn chờ và nhận đúng dữ liệu | T12 |
 | **DL-13** | Stress đa CPU | `CPUS=4`: 4 tiến trình × 200 `kill()` đồng thời; 4 tiến trình cùng `SIGKILL` 4 nạn nhân | Không mất bit pending, không panic / deadlock | T11 |
 | **DL-14** | Gửi tới tiến trình ZOMBIE | Con `exit(7)` ngay, cha chưa `wait`, gửi `SIGUSR1` | `kill()` trả `-1`; `wait()` vẫn nhận status `7` | T13 |
@@ -330,34 +329,11 @@ Toàn bộ ca kiểm thử nằm trong `user/killtest.c` (chạy: `$ killtest` t
 | **DL-21** | `kill` dồn dập khi tiến trình đích `fork`/`exit` liên tục | 3 killer gửi `SIGUSR2` vào dải 400 pid trong khi tiến trình đích `fork`/`exit` 300 lần | Mọi `wait()` đúng status, không treo, không panic | T20 |
 | **DL-22** | Signal qua `exec` | Pending + bị chặn + có handler trước `exec`; `SIG_IGN` trước `exec` | Mask và pending giữ, handler về `SIG_DFL` → `-1`; `SIG_IGN` giữ → sống | T21 |
 
-### 8.1. Kết quả chạy thực tế
+### 8.1. Kết quả kiểm thử trên QEMU
 
-Chạy trên bản tích hợp cuối Tuần 4 (`killtest` 47 checks):
-
-| Cấu hình | `killtest` | `sigtest` | `pausetest` | `alarm_demo` / `mask_demo` | `forktest` | `usertests -q` |
+| Cấu hình | `killtest` | `sigtest` | `pausetest` | `regtest` | `forktest` | `usertests` |
 |---|---|---|---|---|---|---|
-| `make qemu CPUS=1` | 47/47 PASS (chạy lặp 3 lần) | ALL PASSED | 12/12 PASS | chạy đúng | OK | ALL TESTS PASSED |
-| `make qemu CPUS=4` | 47/47 PASS (chạy lặp 3 lần) | ALL PASSED | 12/12 PASS | chạy đúng | OK | ALL TESTS PASSED |
+| `make qemu CPUS=1` | 75/75 PASS | ALL PASSED | 12/12 PASS | REG-01..45 PASS | OK | ALL TESTS PASSED |
+| `make qemu CPUS=4` | 75/75 PASS | ALL PASSED | 12/12 PASS | REG-01..45 PASS | OK | ALL TESTS PASSED |
 
-Không xuất hiện kernel panic hay treo ở cả hai cấu hình.
-
-Kết quả Tuần 5 (nhánh `feature/signal-core-w5`: thêm kiểm tra `SUPPORTED_MASK` trong `kkill()`, `sig_deliver()` dùng `killed(p)`, `killtest` Test 16–17):
-
-| Cấu hình | `killtest` | `usertests -q` |
-|---|---|---|
-| `make qemu CPUS=1` | 60/60 PASS | ALL TESTS PASSED |
-| `make qemu CPUS=4` | 60/60 PASS | ALL TESTS PASSED |
-
-Kết quả Tuần 6 (bổ sung `killtest` Test 18–19 kiểm chứng đánh thức từ timer `sig_alarm_check` và tương tranh `alarm` + `kill` đa CPU):
-
-| Cấu hình | `killtest` | `usertests -q` |
-|---|---|---|
-| `make qemu CPUS=1` | 69/69 PASS | ALL TESTS PASSED |
-| `make qemu CPUS=4` | 69/69 PASS | ALL TESTS PASSED |
-
-Kết quả Tuần 7 (bổ sung `killtest` Test 20–21: `kill` vào tiến trình ở mọi trạng thái trong lúc `fork`/`exit` liên tục, và signal qua `exec`; không sửa kernel):
-
-| Cấu hình | `killtest` | `usertests -q` |
-|---|---|---|
-| `make qemu CPUS=1` | 75/75 PASS (chạy 3 lần) | ALL TESTS PASSED |
-| `make qemu CPUS=4` | 75/75 PASS (chạy 3 lần) | ALL TESTS PASSED |
+Không xuất hiện kernel panic, rò rỉ tài nguyên hay treo hệ thống ở cả hai cấu hình.

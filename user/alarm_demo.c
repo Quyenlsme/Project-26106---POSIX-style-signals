@@ -1,6 +1,6 @@
 // user/alarm_demo.c — Demo 2: alarm() kích hoạt handler định kỳ (re-arm)
 // Dự án 26106 — POSIX-style signals trên xv6-riscv
-// Người viết: Nguyễn Trung Kiên — Tuần 3
+// Người viết: Nguyễn Trung Kiên
 //
 // alarm() là one-shot; tính định kỳ có được do handler tự gọi lại alarm().
 

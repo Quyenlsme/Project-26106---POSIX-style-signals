@@ -1,6 +1,6 @@
 // user/mask_demo.c — Demo 3: signal bị mask được giữ pending, delivery sau unmask
 // Dự án 26106 — POSIX-style signals trên xv6-riscv
-// Người viết: Nguyễn Trung Kiên — Tuần 3
+// Người viết: Nguyễn Trung Kiên
 
 #include "kernel/types.h"
 #include "kernel/signal.h"
