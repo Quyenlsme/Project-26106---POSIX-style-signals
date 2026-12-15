@@ -222,5 +222,5 @@ Không tồn tại bất kỳ đường code nào **đang giữ `p->lock` mà qu
 
 ### 7.3. Chi phí thực thi
 
-* Chỉ **CPU 0** thực hiện `sig_alarm_check()` mỗi nhịp đồng hồ (~10 ms/tick trên QEMU xv6); các CPU còn lại chỉ lập lịch lại `stimecmp`.
+* Chỉ **CPU 0** thực hiện `sig_alarm_check()` mỗi nhịp đồng hồ (khoảng 0,1 giây/tick trên QEMU xv6, 1000000 chu kỳ theo `clockintr`); các CPU còn lại chỉ lập lịch lại `stimecmp`.
 * Mỗi tick, vòng quét duyệt cố định `NPROC = 64` phần tử (`O(NPROC)`), mỗi phần tử chỉ giữ `p->lock` trong vài lệnh kiểm tra số nguyên và gán bitmask rồi nhả ngay, không lồng khóa khác nên độ trễ giữ khóa không đáng kể.
