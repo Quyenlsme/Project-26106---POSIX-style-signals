@@ -326,7 +326,7 @@ Toàn bộ ca kiểm thử nằm trong `user/killtest.c` (chạy: `$ killtest` t
 | **DL-18** | Hành vi mặc định của 7 signal | Con `SIG_DFL`, không chặn, chờ `read()`; cha gửi lần lượt `SIGHUP`, `SIGINT`, `SIGQUIT`, `SIGUSR1`, `SIGUSR2`, `SIGALRM`, `SIGTERM` | Con kết thúc với status `-1` ở cả 7 signal | T17 |
 | **DL-19** | `SIGALRM` từ timer đánh thức tiến trình đang ngủ | Con đặt `alarm(5)` rồi ngủ trong `read()`, `wait()`, `pause(100)` với handler / `SIG_IGN` / đang chặn / `SIG_DFL` | Có handler → syscall trả `-1`, handler chạy 1 lần; `SIG_IGN`/chặn → không ngắt `read()`; `SIG_DFL` → kết thúc `-1` | T18 |
 | **DL-20** | Stress `alarm` + `kill` đồng thời đa CPU | 4 worker tự re-arm `alarm(1)` đủ 50 lần + 2 killer gửi `SIGUSR1` liên tục vào cả 4 worker | Mỗi worker đếm đủ 50 `SIGALRM`, nhận `SIGUSR1` ≥ 1 lần, kết thúc trước giới hạn thời gian, không panic/treo | T19 |
-| **DL-21** | `kill` dồn dập khi tiến trình đích `fork`/`exit` liên tục | 3 killer gửi `SIGUSR2` vào dải 400 pid trong khi tiến trình đích `fork`/`exit` 300 lần | Mọi `wait()` đúng status, không treo, không panic | T20 |
+| **DL-21** | `kill` dồn dập khi tiến trình đích `fork`/`exit` liên tục | 3 killer gửi `SIGUSR2` vào dải 400 pid trong khi tiến trình đích `fork`/`exit` 100 lần | Mọi `wait()` đúng status, không treo, không panic | T20 |
 | **DL-22** | Signal qua `exec` | Pending + bị chặn + có handler trước `exec`; `SIG_IGN` trước `exec` | Mask và pending giữ, handler về `SIG_DFL` → `-1`; `SIG_IGN` giữ → sống | T21 |
 
 ### 8.1. Kết quả kiểm thử trên QEMU

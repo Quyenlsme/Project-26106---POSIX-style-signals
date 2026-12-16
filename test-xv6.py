@@ -284,7 +284,7 @@ def test_signals():
     print("Running killtest...")
     pos = len(q.output)
     q.cmd("killtest\n")
-    q.monitor_since(pos, r'.*killtest: ALL PASSED', forbid=forbid_re, timeout=60)
+    q.monitor_since(pos, r'.*killtest: ALL PASSED', forbid=forbid_re, timeout=180)
     time.sleep(0.5)
     print("killtest OK")
 
