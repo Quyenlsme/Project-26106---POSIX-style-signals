@@ -362,3 +362,23 @@ Toàn bộ ca kiểm thử nằm trong `user/regtest.c` (chạy: `$ regtest`, đ
 | **HD-19** | Handler trỏ đến địa chỉ không được ánh xạ | Đăng ký `sa_handler` trỏ đến địa chỉ user không được ánh xạ, sau đó gửi `SIGUSR1` | Handler không thể thực thi; tiến trình bị kết thúc với trạng thái `-1`, kernel không panic | REG-42 |
 | **HD-20** | Restorer trỏ đến địa chỉ không được ánh xạ | Đăng ký handler hợp lệ nhưng đặt `sa_restorer` tại địa chỉ không được ánh xạ; handler ghi dấu xác nhận trước khi kết thúc | Handler được thực thi, sau đó restorer lỗi và tiến trình kết thúc với trạng thái `-1`, kernel không panic | REG-43 |
 | **HD-21** | Stress 1.000 signal liên tiếp và bảo toàn Context | Handler `SIGUSR1` tự gửi lại một `SIGUSR1` khi signal hiện tại đang tự động bị block; lặp đến đủ 1.000 lượt | Xử lý đủ 1.000 lượt; độ sâu handler tối đa là 1; handler `sp` ổn định; `sp` của main, signal mask và `s1-s11` được bảo toàn | REG-44 |
+
+---
+
+## 8. Kết quả Nghiệm thu Tuần 8 & Giới hạn Thiết kế
+
+### 8.1. Tổng hợp kết quả kiểm thử trên QEMU (`CPUS=1` và `CPUS=4`)
+
+Kết quả chạy thực tế bộ kiểm thử `regtest` (`REG-01..45`, bao phủ toàn bộ `HD-01..21`) cùng kiểm thử hồi quy `usertests` trên cả hai cấu hình đơn nhân và đa nhân (log chi tiết lưu tại `docs/logs/qemu-cpus1.log` và `docs/logs/qemu-cpus4.log`):
+
+| Cấu hình | `regtest` (`REG-01..45`) | Tín hiệu & bảo toàn `a0`/`s0–s11` | Nested & stress 1.000 lần | `usertests` |
+|---|---|---|---|---|
+| `CPUS=1` | 45/45 PASS | PASS (`REG-02`, `REG-29`, `REG-33`) | PASS (`REG-34`, `REG-40..44`) | ALL TESTS PASSED |
+| `CPUS=4` | 45/45 PASS | PASS (`REG-02`, `REG-29`, `REG-33`) | PASS (`REG-34`, `REG-40..44`) | ALL TESTS PASSED |
+
+### 8.2. Các điểm kiểm soát an toàn và giới hạn đã chốt
+
+- **Bảo toàn thanh ghi `a0`:** Bộ điều phối `syscall()` trong `kernel/syscall.c` bỏ qua phép gán giá trị trả về vào `p->trapframe->a0` đối với `SYS_sigreturn` để giữ nguyên thanh ghi `a0` của ngữ cảnh chương trình chính.
+- **Xác thực khung `sigframe`:** `sys_sigreturn()` (`kernel/sysproc.c`) kiểm tra căn lề 16 byte (`sp % 16 == 0`), phạm vi bộ nhớ hợp lệ `[0, p->sz)` và kết quả `copyin()`; đồng thời giữ nguyên các trường `kernel_satp`, `kernel_sp`, `kernel_trap`, `kernel_hartid`. Mọi khung giả mạo đều bị kết thúc ngay qua `kexit(-1)` (`REG-31`, `REG-45`).
+- **Địa chỉ hàm xử lý và giới hạn ngăn xếp:** Nếu `sa_handler` hoặc `sa_restorer` trỏ tới địa chỉ không hợp lệ (`REG-42`, `REG-43`), hoặc nếu user stack (`USERSTACK = 1`, 4096 byte) không đủ chỗ đặt `sigframe` (`REG-35`), tiến trình bị kết thúc sạch với trạng thái `-1` và kernel không panic.
+- **Phạm vi không triển khai (Stretch):** Không hỗ trợ `SIGSEGV` kèm fault address và semantics `EINTR`/`SA_RESTART` theo thống nhất của nhóm tại `docs/signal-design.md`.
