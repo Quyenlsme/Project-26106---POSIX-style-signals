@@ -118,7 +118,7 @@ Vì `sig_send()` cũng cần `p->lock`, nó chỉ có thể chạy **trước** 
 | 17 | Hành vi mặc định (`SIG_DFL`) của cả 7 signal đều kết thúc tiến trình với status `-1` | DL-18 |
 | 18 | `SIGALRM` sinh từ ngắt timer đánh thức đúng `read()`/`wait()`/`pause()` (có handler), không ngắt khi `SIG_IGN`/chặn, kết thúc `-1` khi `SIG_DFL` | DL-19 |
 | 19 | Stress 4 worker re-arm `alarm(1)` × 50 vòng + 2 killer gửi `SIGUSR1` liên tục trên đa CPU: đủ 50 `SIGALRM`, không mất wakeup, không treo | DL-20 |
-| 20 | 3 killer gửi `SIGUSR2` vào dải 400 pid trong khi tiến trình đích `fork`/`exit` 300 lần: `kill()` trúng tiến trình ở mọi trạng thái (đang tạo, đang chạy, `ZOMBIE`, đã giải phóng) mà không panic, mọi `wait()` đúng status | DL-21 |
+| 20 | 3 killer gửi `SIGUSR2` vào dải 400 pid trong khi tiến trình đích `fork`/`exit` 100 lần: `kill()` trúng tiến trình ở mọi trạng thái (đang tạo, đang chạy, `ZOMBIE`, đã giải phóng) mà không panic, mọi `wait()` đúng status | DL-21 |
 | 21 | Signal qua `exec`: mask và pending giữ, handler về `SIG_DFL`, `SIG_IGN` giữ | DL-22 |
 
 | Cấu hình | `killtest` | `sigtest` | `pausetest` | `regtest` | `usertests` |

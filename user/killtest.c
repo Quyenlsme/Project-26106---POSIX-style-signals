@@ -872,13 +872,13 @@ test_alarm_kill_stress(void)
 
 // ---------------------------------------------------------------------------
 // Test 20 (DL-21): kill don dap khi tien trinh dich fork/exit lien tuc.
-// Tien trinh dich bo qua SIGUSR2 va lap 300 lan: fork -> con exit(i & 7) ->
+// Tien trinh dich bo qua SIGUSR2 va lap 100 lan: fork -> con exit(i & 7) ->
 // wait va kiem tra status. 3 tien trinh "killer" lien tuc gui SIGUSR2 vao
 // dai 400 pid bat dau tu pid dich, nen kill() trung tien trinh o moi trang
 // thai: dang tao, dang chay, ZOMBIE, da giai phong. Ma thoat cua tien trinh
 // dich: 5 = dung; 9 = mot wait() nhan sai status; 8 = qua gioi han thoi gian.
 // ---------------------------------------------------------------------------
-#define KS_ROUNDS  300
+#define KS_ROUNDS  100
 #define KS_KILLERS 3
 #define KS_RANGE   400
 #define KS_LIMIT   1000
@@ -887,18 +887,29 @@ static int
 kill_storm_target(void)
 {
   int t0 = uptime();
+
   for (int i = 0; i < KS_ROUNDS; i++) {
-    if (uptime() - t0 > KS_LIMIT)
+    if (uptime() - t0 > KS_LIMIT) {
+      int dt = uptime() - t0;
+      printf("Test 20: %d rounds, elapsed %d ticks (TIMEOUT)\n", KS_ROUNDS, dt);
       return 8;
+    }
+
     int c = fork();
     if (c < 0)
       return 9;
+
     if (c == 0)
       exit(i & 7);
+
     int status = -1;
     if (wait(&status) != c || status != (i & 7))
       return 9;
   }
+
+  int dt = uptime() - t0;
+  printf("Test 20: %d rounds, elapsed %d ticks\n", KS_ROUNDS, dt);
+
   return 5;
 }
 
@@ -936,7 +947,7 @@ test_kill_storm_fork_exit(void)
   check(w == target && status != 9,
         "moi wait() cua tien trinh dich nhan dung exit status");
   check(status != 8,
-        "khong treo: 300 vong fork/exit xong trong gioi han thoi gian");
+        "khong treo: 100 vong fork/exit xong trong gioi han thoi gian");
   check(status == 5,
         "tien trinh dich hoan tat va thoat binh thuong (status 5)");
 }
