@@ -106,7 +106,7 @@ CPUS=4 ./test-xv6.py usertests
 | Lệnh trong xv6 | Phạm vi kiểm thử | Kết quả kỳ vọng |
 |---|---|---|
 | `killtest` | 21 nhóm / 75 kiểm tra (`DL-01..DL-22`, trừ `DL-11`): tham số `kill()`, `SIGKILL`, `SIG_DFL`/`SIG_IGN`, 500 vòng wakeup không mất tín hiệu, stress SMP, `ZOMBIE`, `SUPPORTED_MASK`, đánh thức từ timer, kill storm `fork`/`exit`, giữ pending/`SIG_IGN` qua `exec` | `=== Ket qua: 75 PASS, 0 FAIL ===` và `killtest: ALL PASSED` |
-| `regtest` | 45 ca (`REG-01..REG-45` / `HD-01..HD-21`): `sigaction`, bảo toàn 32 thanh ghi (`s0–s11`, `t0–t6`, `a0–a7`), căn lề 16-byte, nested 2–3 tầng LIFO, `sa_mask`, alarm overrun, nested hai chiều `SIGALRM`/`SIGUSR1`, tràn user stack, `sa_handler`/`sa_restorer`/`sigframe` hỏng, 1.000 signal liên tiếp không lệch `sp` | Toàn bộ `REG-01..45 PASS` và `===== TEST COMPLETED =====` |
+| `regtest` | 45 ca (`REG-01..REG-45` / `HD-01..HD-21`): `sigaction`, bảo toàn 32 thanh ghi (`s1–s11`, `t0–t6`, `a0–a7`), căn lề 16-byte, nested 2–3 tầng LIFO, `sa_mask`, alarm overrun, nested hai chiều `SIGALRM`/`SIGUSR1`, tràn user stack, `sa_handler`/`sa_restorer`/`sigframe` hỏng, 1.000 signal liên tiếp không lệch `sp` | Toàn bộ `REG-01..45 PASS` và `===== TEST COMPLETED =====` |
 | `sigtest` | `MK-01..MK-07b`, `AL-01..AL-09`: `sigprocmask`, bất biến `SIGKILL`, biên con trỏ chưa map (`0xdeadbeef`, `0x7fff0000`), vắt biên trang `sbrk(0)`, aliasing `sigaction(&a, &a)`, `alarm(-1)`, `setfg(-2)`, độ chính xác tick `alarm(n)` ($n \in \{1,5,10,50\}$), hủy alarm qua `exec` | `ALL TESTS PASSED SUCCESSFULLY!` |
 | `pausetest` | 12 kiểm tra (`PA-01..PA-06`): `pause(0)`, `SIGALRM`/`SIGUSR1` ngắt `pause`, `SIGALRM` bị block, `SIG_IGN`, chờ vô hạn `pause(0x7fffffff)` | `pausetest: ALL PASSED` |
 | `usertests` | Bộ kiểm thử hồi quy gốc của MIT xv6-riscv (`RG-01`) | `ALL TESTS PASSED` |
@@ -178,3 +178,4 @@ Toàn bộ tài liệu thiết kế, phân tích khóa và kiểm thử cốt l�
 - [`docs/signal-handler.md`](docs/signal-handler.md): Kiến trúc `sigframe` trên user stack, khôi phục 32 thanh ghi, `sigrestorer` và nested handlers (`HD-01..HD-21`).
 - [`docs/signal-mask-alarm.md`](docs/signal-mask-alarm.md): Thiết kế `sigprocmask`, `alarm`, `pause` và định tuyến `Ctrl+C → SIGINT` qua `pgid` (`MK-01..MK-07b`, `AL-01..AL-09`, `PA-01..PA-06`).
 - [`docs/test-plan.md`](docs/test-plan.md): Ma trận kiểm thử tổng thể toàn dự án và kịch bản chi tiết 3 demo.
+- [`docs/logs/`](docs/logs/): Log hồi quy cuối (`killtest`, `regtest`, `sigtest`, `pausetest`, `usertests`, `./test-xv6.py signals`) trên `CPUS=1` và `CPUS=4`.

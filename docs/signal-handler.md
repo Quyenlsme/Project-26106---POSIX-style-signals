@@ -371,7 +371,7 @@ Toàn bộ ca kiểm thử nằm trong `user/regtest.c` (chạy: `$ regtest`, đ
 
 Kết quả chạy thực tế bộ kiểm thử `regtest` (`REG-01..45`, bao phủ toàn bộ `HD-01..21`) cùng kiểm thử hồi quy `usertests` trên cả hai cấu hình đơn nhân và đa nhân (log chi tiết lưu tại `docs/logs/qemu-cpus1.log` và `docs/logs/qemu-cpus4.log`):
 
-| Cấu hình | `regtest` (`REG-01..45`) | Tín hiệu & bảo toàn `a0`/`s0–s11` | Nested & stress 1.000 lần | `usertests` |
+| Cấu hình | `regtest` (`REG-01..45`) | Tín hiệu & bảo toàn `a0`/`s1–s11` | Nested & stress 1.000 lần | `usertests` |
 |---|---|---|---|---|
 | `CPUS=1` | 45/45 PASS | PASS (`REG-02`, `REG-29`, `REG-33`) | PASS (`REG-34`, `REG-40..44`) | ALL TESTS PASSED |
 | `CPUS=4` | 45/45 PASS | PASS (`REG-02`, `REG-29`, `REG-33`) | PASS (`REG-34`, `REG-40..44`) | ALL TESTS PASSED |
